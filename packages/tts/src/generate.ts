@@ -6,6 +6,7 @@ import Replicate from 'replicate';
 import { SpeechCreateParams } from 'openai/resources/audio/speech.mjs';
 import {
   isBuiltInTtsProviderId,
+  isSupertonic3Model,
   KOKORO_LOCAL_MODEL,
   isRetiredReplicateModel,
   replicateExecutionModel,
@@ -23,6 +24,7 @@ import { LRUCache } from 'lru-cache';
 import { createHash } from 'crypto';
 import {
   getLanguageDisplayName,
+  resolveSupertonic3LanguageCode,
   toBaseLanguageCode,
 } from './language';
 
@@ -44,6 +46,7 @@ export interface ServerTTSRequest {
 
 type CustomVoice = string;
 type ExtendedSpeechParams = Omit<SpeechCreateParams, 'voice'> & {
+  lang?: string;
   voice: SpeechCreateParams['voice'] | CustomVoice;
   instructions?: string;
   language?: string;
@@ -1001,6 +1004,20 @@ async function runOpenAiCompatibleRequest(
   }
   if (request.instructions) {
     createParams.instructions = request.instructions;
+  }
+
+  // Supertonic accepts "lang" only (one of its 31 supported codes or "na").
+  // An unknown "language" field is silently ignored, and its OpenAI-compatible
+  // endpoint does not encode MP3.
+  if (request.provider === 'custom-openai' && isSupertonic3Model(request.model as string)) {
+    const lang = resolveSupertonic3LanguageCode(request.language);
+    const params = {
+      ...createParams,
+      speed: Math.max(0.7, Math.min(2, request.speed)),
+      response_format: 'wav' as const,
+      ...(lang ? { lang } : {}),
+    };
+    return { audio: await fetchTTSBufferWithRetry(openai, params, signal, upstreamSettings.ttsUpstreamMaxRetries) };
   }
 
   // Inner attempt with the existing language-unsupported fallback.

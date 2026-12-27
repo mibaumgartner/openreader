@@ -75,8 +75,13 @@ export function catalogVoiceName(voice: string): string {
   return FISH_AUDIO_VOICES.find(({ id }) => id === voice)?.name ?? voice;
 }
 
+export function isSupertonic3Model(model: string | null | undefined): boolean {
+  return /^supertonic-3(?:\b|$)/.test(model?.trim().toLowerCase() ?? '');
+}
+
 const CUSTOM_OPENAI_MODELS: TtsModelDefinition[] = [
   { id: 'kokoro', name: 'Kokoro' },
+  { id: 'supertonic-3', name: 'Supertonic 3' },
   { id: 'kitten-tts', name: 'KittenTTS' },
   { id: 'orpheus', name: 'Orpheus' },
   { id: 'custom', name: 'Other' },
@@ -117,6 +122,7 @@ const KOKORO_LOCAL_MODELS: TtsModelDefinition[] = [{ id: KOKORO_LOCAL_MODEL, nam
 const DEFAULT_MODELS: TtsModelDefinition[] = [{ id: 'tts-1', name: 'TTS-1' }];
 
 export const OPENAI_DEFAULT_VOICES = ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer'] as const;
+const SUPERTONIC_3_DEFAULT_VOICES = ['F1', 'F2', 'F3', 'F4', 'F5', 'M1', 'M2', 'M3', 'M4', 'M5'] as const;
 export const GPT4O_MINI_DEFAULT_VOICES = ['alloy', 'ash', 'coral', 'echo', 'fable', 'onyx', 'nova', 'sage', 'shimmer'] as const;
 export const KOKORO_DEFAULT_VOICES = [
   'af_alloy', 'af_aoede', 'af_bella', 'af_heart', 'af_jessica', 'af_kore', 'af_nicole', 'af_nova',
@@ -302,6 +308,7 @@ export function getDefaultVoices(provider: TtsProviderId, model: string): string
   }
 
   if (provider === 'custom-openai') {
+    if (isSupertonic3Model(model)) return [...SUPERTONIC_3_DEFAULT_VOICES];
     // Kokoro models get the kokoro voice set; any other OpenAI-compatible model
     // falls back to the canonical OpenAI six, which such servers generally accept.
     return isKokoroModel(model) ? [...KOKORO_DEFAULT_VOICES] : [...OPENAI_DEFAULT_VOICES];

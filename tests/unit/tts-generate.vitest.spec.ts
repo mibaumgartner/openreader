@@ -231,6 +231,22 @@ describe('OpenAI-compatible response negotiation', () => {
     expect(speech.words).toEqual([{ word: 'Hi', start: 0, end: 0.1 }]);
   });
 
+  test('sends detected languages and WAV to Supertonic 3 in one request', async () => {
+    const requests: unknown[] = [];
+    const wav = pcmToWav(new Uint8Array(4800), 24000);
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      requests.push(await new Request(input, init).json());
+      return new Response(new Uint8Array(wav));
+    });
+    for (const language of ['de-DE', 'zh-CN']) {
+      await generateTTSBuffer({ text: 'Guten Tag.', voice: 'F1', speed: 1, language,
+        model: 'supertonic-3', provider: 'custom-openai', apiKey: '', baseUrl: 'http://127.0.0.1:7788/v1' });
+    }
+    expect(requests).toEqual(['de', 'na'].map(lang => ({
+      input: 'Guten Tag.', voice: 'F1', speed: 1, model: 'supertonic-3', lang, response_format: 'wav',
+    })));
+  });
+
   test('only remembers a working fallback for the rejected request format', async () => {
     const requests: (string | undefined)[] = [];
     const audio = pcmToWav(new Uint8Array(4800), 24000);

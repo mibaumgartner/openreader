@@ -269,7 +269,7 @@ type OwnedReaderPreparation = {
 
 /** Resolve the canonical plan without opening the reader or reading cached audio. */
 export async function resolveOwnedReaderPreparation(
-  request: NextRequest,
+  request: NextRequest | null,
   documentId: string,
   scope: ResolvedSegmentDocumentScope,
   options: ReaderBootstrapResolveOptions = {},

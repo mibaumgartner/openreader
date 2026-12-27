@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import * as ort from 'onnxruntime-node';
 import {
   buildWordsFromTimestampedTokens,
   extractTokenEndTimestamps,
@@ -21,7 +20,7 @@ describe('whisper token timestamp alignment', () => {
     }
 
     const cross = {
-      'cross_attentions.0': new ort.Tensor('float32', data, [1, heads, seqLen, frames]),
+      'cross_attentions.0': { data, dims: [1, heads, seqLen, frames] },
     };
 
     const ts = extractTokenEndTimestamps({

@@ -17,6 +17,7 @@ import { readFile } from 'node:fs/promises';
 import { parseLocalKokoroVoiceBlend, type VoiceWeight } from '@openreader/tts/kokoro';
 import { normalizeVoiceCustomization, type VoiceCustomization } from '@openreader/tts/voice-customization';
 import { openOnnxThreadSession, type OnnxThreadSession } from '../onnx-thread';
+import { supportsNativeInference } from '../platform';
 import type { ModelDownloadProgressHandler } from '../model-download';
 import {
   ensureKokoroAssets,
@@ -387,6 +388,7 @@ async function getRuntime(
   onModelDownloadProgress?: ModelDownloadProgressHandler,
   selection?: KokoroAssetSelection,
 ): Promise<KokoroRuntime> {
+  if (!supportsNativeInference) throw new Error('Built-in Kokoro is unavailable on Intel Macs. Choose a configured speech server.');
   await ensureKokoroAssets(onModelDownloadProgress, selection);
   runtime ??= loadRuntime().catch((error: unknown) => {
     runtime = null;

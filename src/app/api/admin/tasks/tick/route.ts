@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { runDueTasks } from '@/lib/server/tasks/engine';
+import { drainPdfPreparations } from '@/lib/server/documents/pdf-preparation';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -19,6 +20,6 @@ export async function GET(req: NextRequest): Promise<Response> {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  await runDueTasks();
+  await Promise.all([runDueTasks(), drainPdfPreparations()]);
   return NextResponse.json({ ok: true });
 }

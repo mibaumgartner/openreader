@@ -40,6 +40,21 @@ export const KOKORO_SUPPORTED_LANGUAGES = [
   'zh-CN',
 ] as const;
 
+// Supertonic 3 accepts its own language codes rather than BCP-47 tags.
+const SUPERTONIC_3_LANGUAGES = new Set([
+  'en', 'ko', 'ja', 'ar', 'bg', 'cs', 'da', 'de', 'el', 'es', 'et', 'fi',
+  'fr', 'hi', 'hr', 'hu', 'id', 'it', 'lt', 'lv', 'nl', 'pl', 'pt', 'ro',
+  'ru', 'sk', 'sl', 'sv', 'tr', 'uk', 'vi',
+]);
+
+export function resolveSupertonic3LanguageCode(language: string | null | undefined): string | undefined {
+  const configured = language?.trim();
+  if (!configured || configured.toLowerCase() === 'auto') return undefined;
+  const normalized = normalizeLanguageTag(configured, '');
+  const base = normalized ? toBaseLanguageCode(normalized) : '';
+  return SUPERTONIC_3_LANGUAGES.has(base) ? base : 'na';
+}
+
 export function normalizeLanguageTag(
   language: string | null | undefined,
   fallback = DEFAULT_TTS_LANGUAGE,

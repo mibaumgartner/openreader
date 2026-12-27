@@ -19,6 +19,8 @@ import type { BaseDocument } from '@/types/documents';
 import { normalizeAuthor, normalizeLanguage } from './import-metadata';
 import { assertStorageAvailable } from '@/lib/server/storage/usage';
 import { consumeDocumentIntake } from './intake';
+import { drainPdfPreparations, enqueuePdfPreparation } from './pdf-preparation';
+import { serverLogger } from '@/lib/server/logger';
 
 type UploadReceipt = { upload: FinalizeUpload; createdAt: number; size: number; requested: boolean; received?: boolean } | { stored: BaseDocument };
 
@@ -170,7 +172,21 @@ export async function readDocumentUpload(caller: DocumentCaller, id: string): Pr
   }
   if (!value.requested) return { ...base, status: 'pending' };
   const result = await finalizeUploadedDocument({ upload: value.upload, expectedSize: value.size, userId: caller.principal.userId, namespace: null, subject: caller.subject, schedulePreview: caller.schedule });
-  if (result.kind === 'stored') return { ...base, status: 'ready', document: await readyDocument(caller, result.stored) };
+  if (result.kind === 'stored') {
+    if (result.stored.type === 'pdf') {
+      try {
+        await enqueuePdfPreparation({
+          userId: caller.subject.userId, isAnonymous: caller.subject.isAnonymous,
+          documentId: result.stored.id, documentVersion: result.stored.lastModified,
+          mayGenerate: caller.principal.scopes.includes('audio:generate'),
+        });
+        caller.schedule(drainPdfPreparations);
+      } catch {
+        serverLogger.warn({ event: 'pdf.preparation.enqueue_failed' }, 'PDF will be prepared when opened');
+      }
+    }
+    return { ...base, status: 'ready', document: await readyDocument(caller, result.stored) };
+  }
   const operation = result.kind === 'failed' ? result.failed : result.pending;
   return { ...base, status: result.kind === 'failed' ? 'failed' : 'processing', operationId: operation.opId,
     error: result.kind === 'failed' ? result.failed.error : null,

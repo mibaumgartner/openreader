@@ -44,6 +44,19 @@ order. Empty image regions do not stop it.
 Pages are parsed in batches with checkpoints. A redelivered job resumes from
 saved batches for the same source bytes and parser version.
 
+## Intel Mac compatibility
+
+The pinned ONNX runtime lacks a macOS x64 binding. These workers use a separate
+versioned pdf.js layout, grouping adjacent text runs in source order without
+rasterization or model inference. This preserves highlights and page checkpoints
+but lacks model classifications. Stored model layouts remain readable.
+
+New uploads leave a short-lived object-store marker for the app scheduler.
+The app resumes the same admitted layout and playback plan used by the reader,
+persists detected language and, for authorized local speech, submits one opening
+segment under an isolated upload session. Live playback shares the audio cache.
+The marker expires after 48 hours and never holds settings or credentials.
+
 ## Stored layout and its revision
 
 The parsed artifact lives at one key per document and parser version. The

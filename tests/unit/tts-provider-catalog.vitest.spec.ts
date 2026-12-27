@@ -43,11 +43,11 @@ describe('tts provider catalog', () => {
     ]);
   });
 
-  test('resolves default voices and instruction support unchanged', () => {
+  test('resolves default voices and instruction support by model', () => {
     expect(getDefaultVoices('openai', 'gpt-4o-mini-tts')).toContain('sage');
     expect(getDefaultVoices('custom-openai', 'kokoro')).toContain('af_sarah');
-    // Non-kokoro custom-openai models fall back to the canonical OpenAI six.
-    expect(getDefaultVoices('custom-openai', 'supertonic-3')).toEqual(['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer']);
+    expect(getDefaultVoices('custom-openai', 'supertonic-3')).toEqual(['F1', 'F2', 'F3', 'F4', 'F5', 'M1', 'M2', 'M3', 'M4', 'M5']);
+    expect(getDefaultVoices('custom-openai', 'orpheus')).toEqual(['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer']);
     expect(supportsTtsInstructions('gpt-4o-mini-tts')).toBe(true);
     expect(supportsTtsInstructions('tts-1')).toBe(false);
     expect(providerSupportsCustomModel('openai')).toBe(false);

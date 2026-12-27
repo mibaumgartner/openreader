@@ -341,7 +341,7 @@ function combineTokensIntoWords(
  * k + 1, so the DTW jump on that row is where token k ends.
  */
 export function extractTokenEndTimestamps(input: {
-  crossAttentions: Record<string, ort.Tensor>;
+  crossAttentions: Record<string, Pick<ort.Tensor, 'data' | 'dims'>>;
   decoderLayers: number;
   alignmentHeads: Array<[number, number]>;
   numFrames: number;

@@ -3,7 +3,8 @@ import { mkdtemp, readFile, rm, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { spawn } from 'child_process';
-import * as ort from 'onnxruntime-node';
+import type * as ort from 'onnxruntime-node';
+import { supportsNativeInference } from '../platform';
 import { Tokenizer } from '@huggingface/tokenizers';
 import JSZip from 'jszip';
 import type { TTSAudioBuffer, TTSSentenceAlignment } from '../../api/types';
@@ -32,6 +33,9 @@ import {
 } from './decoder';
 import type { ModelDownloadProgressHandler } from '../model-download';
 import { alignWhisperWindow } from './whisper-thread';
+
+// Load the binding only in the thread that actually runs the model.
+let binding: typeof import('onnxruntime-node');
 
 export function buildGoertzelCoefficients(freqBins: number, fftSize: number): Float64Array {
   const coeffs = new Float64Array(freqBins);
@@ -310,7 +314,7 @@ function computeLogMelSpectrogram(audioSamples: Float32Array): ort.Tensor {
     }
   }
 
-  return new ort.Tensor('float32', flattened, [1, N_MELS, frameCount]);
+  return new binding.Tensor('float32', flattened, [1, N_MELS, frameCount]);
 }
 
 function getAlignmentTimeoutMs(whisperTimeoutMs: number): number {
@@ -381,7 +385,7 @@ function parseLanguageCode(lang?: string): string | null {
 }
 
 function tensorFromInt64(values: number[]): ort.Tensor {
-  return new ort.Tensor('int64', BigInt64Array.from(values.map((v) => BigInt(v))), [1, values.length]);
+  return new binding.Tensor('int64', BigInt64Array.from(values.map((v) => BigInt(v))), [1, values.length]);
 }
 
 function disposeTensor(tensor: ort.Tensor | undefined | null): void {
@@ -539,19 +543,19 @@ function buildEmptyPastFeeds(runtime: WhisperRuntime) {
   );
 
   for (let i = 0; i < runtime.decoderLayers; i += 1) {
-    feeds[`past_key_values.${i}.decoder.key`] = new ort.Tensor(
+    feeds[`past_key_values.${i}.decoder.key`] = new binding.Tensor(
       'float32', emptyDecoderPast, [1, runtime.decoderAttentionHeads, 0, runtime.decoderHeadDim],
     );
-    feeds[`past_key_values.${i}.decoder.value`] = new ort.Tensor(
+    feeds[`past_key_values.${i}.decoder.value`] = new binding.Tensor(
       'float32', emptyDecoderPast, [1, runtime.decoderAttentionHeads, 0, runtime.decoderHeadDim],
     );
 
     // First pass still expects encoder KV inputs in the merged decoder graph.
-    feeds[`past_key_values.${i}.encoder.key`] = new ort.Tensor(
+    feeds[`past_key_values.${i}.encoder.key`] = new binding.Tensor(
       'float32', emptyEncoderPast,
       [1, runtime.decoderAttentionHeads, runtime.encoderSequenceLength, runtime.decoderHeadDim],
     );
-    feeds[`past_key_values.${i}.encoder.value`] = new ort.Tensor(
+    feeds[`past_key_values.${i}.encoder.value`] = new binding.Tensor(
       'float32', emptyEncoderPast,
       [1, runtime.decoderAttentionHeads, runtime.encoderSequenceLength, runtime.decoderHeadDim],
     );
@@ -643,9 +647,9 @@ function loadRuntime(variant: WhisperModelVariant): Promise<WhisperRuntime> {
       executionMode: 'sequential',
     };
 
-    const encoder = await ort.InferenceSession.create(paths.encoderModelPath, stableSessionOptions);
-    const decoderMerged = await ort.InferenceSession.create(paths.decoderMergedModelPath, stableSessionOptions);
-    const decoderWithPast = await ort.InferenceSession.create(paths.decoderWithPastModelPath, stableSessionOptions);
+    const encoder = await binding.InferenceSession.create(paths.encoderModelPath, stableSessionOptions);
+    const decoderMerged = await binding.InferenceSession.create(paths.decoderMergedModelPath, stableSessionOptions);
+    const decoderWithPast = await binding.InferenceSession.create(paths.decoderWithPastModelPath, stableSessionOptions);
 
     const alignmentLayers = [...new Set(alignmentHeads.map(([layer]) => layer))];
     const prefillFetches: string[] = ['logits'];
@@ -725,6 +729,7 @@ export async function runWhisperOnnx(
   timeoutMs: number,
 ): Promise<WhisperWord[]> {
   assertWithinDeadline(deadlineMs, timeoutMs);
+  binding ??= await import('onnxruntime-node');
   const runtime = await getRuntime(opts.lang);
   const decodeStepLimit = computeAdaptiveDecodeStepLimit(runtime.maxDecodeSteps, opts.textHint, textShare);
   const mel = computeLogMelSpectrogram(audioSamples);
@@ -799,7 +804,7 @@ export async function runWhisperOnnx(
     // Prefill: run prompt in merged decoder (non-cache branch), identical to first
     // forward pass in transformers.js/transformers generation.
     const prefillInputIds = tensorFromInt64(generated);
-    const prefillUseCacheBranch = new ort.Tensor('bool', Uint8Array.from([0]), [1]);
+    const prefillUseCacheBranch = new binding.Tensor('bool', Uint8Array.from([0]), [1]);
     const prefillFeeds: Record<string, ort.Tensor> = {
       input_ids: prefillInputIds,
       encoder_hidden_states: encoderHidden,
@@ -919,7 +924,7 @@ export async function runWhisperOnnx(
         seqOffset += seqLen;
       }
 
-      crossAttentions[`cross_attentions.${layer}`] = new ort.Tensor('float32', merged, [1, heads, concatSeqLen, frames]);
+      crossAttentions[`cross_attentions.${layer}`] = new binding.Tensor('float32', merged, [1, heads, concatSeqLen, frames]);
     }
 
     const tokenEndTimestamps = extractTokenEndTimestamps({
@@ -972,7 +977,7 @@ export async function alignAudioWithText(
   cacheKey?: string,
   opts: WhisperAlignmentOptions = {},
 ): Promise<TTSSentenceAlignment[]> {
-  if (!text.trim()) return [];
+  if (!text.trim() || !supportsNativeInference) return [];
   const modelVariant = resolveWhisperModelVariant(opts.lang);
   const scopedCacheKey = cacheKey ? `${modelVariant}:${cacheKey}` : null;
 

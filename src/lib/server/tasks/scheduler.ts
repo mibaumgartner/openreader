@@ -1,4 +1,5 @@
 import { runDueTasks } from './engine';
+import { drainPdfPreparations } from '../documents/pdf-preparation';
 import { serverLogger } from '@/lib/server/logger';
 
 import { TICK_INTERVAL_MS } from './scheduler-info';
@@ -23,7 +24,7 @@ export function startTaskScheduler(): void {
     if (ticking) return;
     ticking = true;
     try {
-      await runDueTasks({ sequential: true });
+      await Promise.all([runDueTasks({ sequential: true }), drainPdfPreparations()]);
     } catch (error) {
       serverLogger.warn(
         { event: 'tasks.scheduler.tick_failed', error: String(error) },

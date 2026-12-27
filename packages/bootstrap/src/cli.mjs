@@ -443,41 +443,52 @@ async function main() {
         ),
       });
       const workerLaunch = resolveEmbeddedWorkerLaunch({ fromSource: runWorkerFromSource });
-      workerProc = spawn(
-        workerLaunch.cmd,
-        workerLaunch.args,
-        {
-          cwd: workerLaunch.cwd,
-          env: workerEnv,
-          // The preloader gives watcher and worker independent handling for
-          // loss of their respective parents, even outside normal shutdown.
-          stdio: runWorkerFromSource ? ['ignore', 'pipe', 'pipe', 'ipc'] : ['ignore', 'pipe', 'pipe'],
-          // The development watcher owns a child worker. Keep both in a group
-          // so shutdown's forced termination cannot leave a worker behind.
-          detached: runWorkerFromSource && process.platform !== 'win32',
-        },
-      );
-      stopWorkerStdoutForward = forwardChildStream(workerProc.stdout, process.stdout);
-      stopWorkerStderrForward = forwardChildStream(workerProc.stderr, process.stderr);
-      workerExitPromise = once(workerProc, 'exit').then(() => undefined).catch(() => undefined);
-      workerProc.on('exit', (code, signal) => {
+      let workerReady = false;
+      let failures = 0;
+      const startWorker = () => {
         if (isShuttingDown) return;
-        if (typeof code === 'number' && code !== 0) {
-          console.error(`Embedded compute-worker exited with code ${code}.`);
-        } else if (signal) {
-          console.error(`Embedded compute-worker exited due to signal ${signal}.`);
-        }
-        scheduleFatalShutdown('compute-worker', code, signal, 'embedded compute service');
-      });
-      workerProc.on('error', (error) => {
-        console.error(`Embedded compute-worker failed to start: ${error instanceof Error ? error.message : String(error)}`);
-        scheduleFatalShutdown('compute-worker', null, null, 'failed to start');
-      });
+        const startedAt = Date.now();
+        workerProc = spawn(
+          workerLaunch.cmd,
+          workerLaunch.args,
+          {
+            cwd: workerLaunch.cwd,
+            env: workerEnv,
+            // The preloader gives watcher and worker independent handling for
+            // loss of their respective parents, even outside normal shutdown.
+            stdio: runWorkerFromSource ? ['ignore', 'pipe', 'pipe', 'ipc'] : ['ignore', 'pipe', 'pipe'],
+            // The development watcher owns a child worker. Keep both in a group
+            // so shutdown's forced termination cannot leave a worker behind.
+            detached: runWorkerFromSource && process.platform !== 'win32',
+          },
+        );
+        stopWorkerStdoutForward = forwardChildStream(workerProc.stdout, process.stdout);
+        stopWorkerStderrForward = forwardChildStream(workerProc.stderr, process.stderr);
+        workerExitPromise = once(workerProc, 'exit').then(() => undefined).catch(() => undefined);
+        workerProc.once('error', () => console.error('Embedded compute-worker process error.'));
+        workerProc.once('close', (code, signal) => {
+          stopWorkerStdoutForward();
+          stopWorkerStderrForward();
+          if (isShuttingDown) return;
+          if (!workerReady) {
+            scheduleFatalShutdown('compute-worker', code, signal, 'failed during startup');
+            return;
+          }
+          // Keep the UI, storage and durable queue available across native
+          // crashes. JetStream redelivers unfinished work to the replacement.
+          if (Date.now() - startedAt >= 60_000) failures = 0;
+          const delay = Math.min(60_000, 1000 * 2 ** Math.min(failures++, 6));
+          console.error(`Embedded compute-worker exited (${signal ?? code}). Restarting in ${delay} ms.`);
+          setTimeout(startWorker, delay).unref();
+        });
+      };
+      startWorker();
       // The worker loads large native modules first, and a cold Windows start can
       // spend most of a minute on them while Defender scans each one. A worker
       // that exits instead ends startup at once through the exit handler above;
       // the desktop shell allows the whole runtime 120 s.
       await waitForEndpoint(`http://127.0.0.1:${embeddedWorkerPort}/health/ready`, 90, 'Embedded compute-worker');
+      workerReady = true;
       console.log(`Embedded compute-worker is ready at http://127.0.0.1:${embeddedWorkerPort}`);
     }
 

@@ -1,3 +1,4 @@
+import { UPLOAD_GENERATION_RUN } from '@openreader/tts/playback-scope';
 import { DOCUMENT_SEGMENT_TIMEOUT_FLOOR_MS, livePlaybackSynthesisFallbackMs } from '../../infrastructure/config';
 import type { TtsPlaybackJobRequest, TtsPlaybackJobResult, TtsPlaybackProgress } from '../../operations/contracts';
 import type { JobExecution } from '../../operations/types';
@@ -347,7 +348,11 @@ export function createTtsPlaybackHandler(input: JobHandlerContext) {
       };
       const generationFloor = generationFloorForCursor(isContinuationRun ? sessionCursorOrdinal : startOrdinal);
       const requiredPlaybackOrdinal = isContinuationRun ? sessionCursorOrdinal : startOrdinal;
-      const generationSegments = forceDocumentExtent
+      // A stale live cursor normally expands to the entire section. Bound
+      // upload work at the source, including retries and slow synthesis.
+      const generationSegments = generationRunId === UPLOAD_GENERATION_RUN
+        ? plannedSegments.slice(0, 1)
+        : forceDocumentExtent
         ? plannedSegments.filter((segment) => !completedOrdinals.has(segment.ordinal)
           && !erroredOrdinals.has(segment.ordinal))
         : plannedSegments.filter((segment) => segment.ordinal >= generationFloor);

@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
 
-export type TtsPlaybackSessionPurpose = 'live' | 'export-document';
+export type TtsPlaybackSessionPurpose = 'live' | 'export-document' | 'upload';
+
+/** Upload preparation owns a separate session, never the reader's cursor. */
+export const UPLOAD_GENERATION_RUN = 'upload:first-segment';
 
 export interface TtsPlaybackCanonicalScopeInput {
   storageUserId: string;

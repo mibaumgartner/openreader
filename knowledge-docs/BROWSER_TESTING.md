@@ -65,6 +65,22 @@ Rules:
   for diagnosis, then run the full Vitest and browser suites for a changed user
   journey.
 
+### Scientific PDF regression suite
+
+Provide local, unmodified PDFs in a directory outside the repository. The tests
+upload them through the library and check the parsed pages, reading plan,
+navigation, and detected language. The PDF binaries are kept outside Git.
+
+| Local filename | Edition |
+| --- | --- |
+| `2609.35637v1.pdf` | RT-Super, the original uploaded file, SHA-256 `4ba51ac5e1f495999933ab6810d2176c165bd151d139d9e008be0c9ed0778c0a` |
+| `nnDetection.pdf` | [nnDetection, arXiv v1](https://arxiv.org/abs/2106.00817v1) |
+| `VoxTell.pdf` | [VoxTell, arXiv v1](https://arxiv.org/abs/2511.11450v1) |
+
+```sh
+OPENREADER_PAPER_FIXTURES_DIR=/path/to/papers pnpm test:e2e:core scientific-pdfs
+```
+
 ## Which suite to run
 
 - `pnpm test:e2e` (with playback) when the change touches anything playback

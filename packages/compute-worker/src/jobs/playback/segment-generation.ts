@@ -15,6 +15,8 @@ import {
   probeAudioDurationMsFromBuffer,
 } from '@openreader/tts/segments';
 import { getUpstreamRetryAfterSeconds, getUpstreamStatus } from '@openreader/tts/upstream-response';
+import { UPLOAD_GENERATION_RUN } from '@openreader/tts/playback-scope';
+import { canWarmSpeech } from '@openreader/tts/credential-broker';
 import { prepareKokoro, synthesizeKokoro } from '../../inference/kokoro/engine';
 import { runWhisperAlignmentFromAudioBuffer } from '../../inference/runtime';
 import { mapWordsToSentenceOffsets, type WhisperWord } from '../../inference/whisper/timestamps';
@@ -234,6 +236,8 @@ export async function generateExplicitTtsPlaybackSegments(input: {
     if (input.signal?.aborted) return;
     throw error;
   }
+  // The provider may have been reconfigured since the upload was admitted.
+  if (input.request.generationRunId === UPLOAD_GENERATION_RUN && !canWarmSpeech(requestCreds)) return;
   const effectiveProviderRef = requestCreds.providerRef;
   const configuredProviderConcurrency = input.getProviderMaxConcurrent?.(effectiveProviderRef);
   const providerDepth = configuredProviderConcurrency == null
@@ -888,6 +892,12 @@ export async function generateExplicitTtsPlaybackSegments(input: {
         return null;
       }
       await stopHeartbeat();
+      // Speculative failure must not mark the first sentence as skipped for
+      // the listener. The finally block releases our lease for normal playback.
+      if (input.request.generationRunId === UPLOAD_GENERATION_RUN) {
+        await input.onSegmentErrored?.(planOrdinal);
+        return null;
+      }
       leaseSettled = await persistSegmentMetadata(segment, 'error', {
         audioKey,
         error: lastErrorInfo ?? { message: lastError instanceof Error ? lastError.message : String(lastError) },

@@ -3,8 +3,10 @@ import { alignAudioWithText } from './whisper/align';
 import { ensureModel as ensurePdfLayoutModel } from './pdf/model';
 import { parsePdf, type ParsePdfInput } from './pdf/parse';
 import type { ModelDownloadProgressHandler } from './model-download';
+import { supportsNativeInference } from './platform';
 
 export async function ensureComputeModels(): Promise<void> {
+  if (!supportsNativeInference) return;
   await Promise.all([
     ensureWhisperModel({ variant: 'tiny-english' }),
     ensurePdfLayoutModel(),

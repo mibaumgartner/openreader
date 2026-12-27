@@ -1,3 +1,4 @@
+import { supportsNativeInference } from '../inference/platform';
 import type { ModelComponentProgress, ModelDownloadProgress } from '../inference/model-download';
 import type { ParsedPdfDocument } from '../api/types';
 import type { WorkerOperationAction } from '@openreader/runtime-config/compute-limits';
@@ -21,6 +22,7 @@ export type {
  * reader keeps the version it opened a PDF with until it updates, so a new
  * version is added here rather than replacing the old one.
  */
+const TEXT_PARSER_VERSION = 'pdfjs@4.8.69+source-paragraphs-v1';
 export const PDF_PARSER_VERSIONS = [
   // Reads text that a page's /Rotate turns upright, as on landscape pages.
   'pp-doclayoutv3-onnx@800+pdfjs@4.8.69+graphic-text-v1+visual-lines-v2+page-rotation-v1',
@@ -31,8 +33,9 @@ export const PDF_PARSER_VERSIONS = [
   // Keeps selectable text inside detected tables, charts and figures (#243).
   'pp-doclayoutv3-onnx@800+pdfjs@4.8.69+graphic-text-v1',
   'pp-doclayoutv3-onnx@800+pdfjs@4.8.69',
+  TEXT_PARSER_VERSION,
 ] as const;
-export const PDF_PARSER_VERSION: string = PDF_PARSER_VERSIONS[0];
+export const PDF_PARSER_VERSION: string = supportsNativeInference ? PDF_PARSER_VERSIONS[0] : TEXT_PARSER_VERSION;
 export const DOCUMENT_PREVIEW_RENDERER_VERSION = 'document-preview@pdfjs-4.8.69+epub-cover-v1';
 export const DOCX_CONVERTER_VERSION = 'docx-to-pdf@libreoffice-v1';
 

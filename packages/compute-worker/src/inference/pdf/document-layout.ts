@@ -130,6 +130,48 @@ export interface RegionTextBlock {
   sourceOrder: number;
 }
 
+/** Preserve PDF content order across columns when native layout is unavailable.
+ * Group nearby lines, keeping the bounds of each paragraph for highlighting. */
+export function mergeSourceParagraphs(items: PdfTextItem[]): RegionTextBlock[] {
+  const blocks: RegionTextBlock[] = [];
+  let lines: PdfTextItem[][] = [];
+  let first = 0;
+  const flush = () => {
+    if (!lines.length) return;
+    const runs = lines.flat();
+    const bbox: LayoutRegion['bbox'] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const run of runs) {
+      bbox[0] = Math.min(bbox[0], run.x);
+      bbox[1] = Math.min(bbox[1], run.y);
+      bbox[2] = Math.max(bbox[2], run.x + run.width);
+      bbox[3] = Math.max(bbox[3], run.y + run.height);
+    }
+    const text = lines.map(joinLine).join('\n').replace(/(\p{L})-\n(?=\p{Ll})/gu, '$1').replace(/\s+/g, ' ').trim();
+    if (text) blocks.push({ text, items: runs, sourceOrder: first, region: { bbox, label: 'text' } });
+    lines = [];
+  };
+  for (const [index, run] of items.entries()) {
+    const line = lines.at(-1);
+    const anchor = line?.[0];
+    const previous = line?.at(-1);
+    if (anchor && line && previous) {
+      const dy = (run.baseline ?? run.y) - (anchor.baseline ?? anchor.y);
+      const size = Math.max(anchor.height, run.height);
+      const gap = run.x - previous.x - previous.width;
+      if (Math.abs(dy) < size * 0.6 && gap < size * 2 && gap > -size) {
+        line.push(run);
+        continue;
+      }
+      if (dy < size * 0.6 || dy > size * 1.65 || Math.abs(run.x - anchor.x) > size * 2
+        || Math.min(anchor.height, run.height) < size * 0.8) flush();
+    }
+    if (!lines.length) first = index;
+    lines.push([run]);
+  }
+  flush();
+  return blocks;
+}
+
 export function mergeTextWithRegions(regions: LayoutRegion[], textItems: PdfTextItem[]): RegionTextBlock[] {
   const sourceIndex = new Map<PdfTextItem, number>();
   for (let i = 0; i < textItems.length; i += 1) {

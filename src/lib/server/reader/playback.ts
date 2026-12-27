@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
-import { parseLocalKokoroVoiceBlend } from '@openreader/tts/kokoro';
-import { resolveTtsLanguage } from '@openreader/tts/language';
+import { isKokoroModel, parseLocalKokoroVoiceBlend } from '@openreader/tts/kokoro';
+import { getKokoroVoiceLanguages, resolveTtsLanguage, toBaseLanguageCode } from '@openreader/tts/language';
 import { resolveEffectiveOpenRouterOptions } from '@openreader/tts/openrouter';
 import { normalizeSpeechText } from '@openreader/tts/speech-text';
 import { effectiveVoiceCustomization } from '@openreader/tts/voice-customization';
@@ -142,6 +142,15 @@ export async function resolveSpeechSettings(
     return { error: `This model's speed goes up to ${policy.maxNativeModelSpeed}.`, invalid: true };
   }
   let voice = selection.voice || bookVoice.voice;
+  const defaultVoice = (voices: readonly string[]) => {
+    const language = resolveTtsLanguage({ configuredLanguage: settings.language, documentLanguage });
+    const matchingVoice = isKokoroModel(model)
+      ? voices.find(candidate => getKokoroVoiceLanguages(candidate).includes(language))
+        ?? voices.find(candidate => getKokoroVoiceLanguages(candidate)
+          .some(locale => toBaseLanguageCode(locale) === toBaseLanguageCode(language)))
+      : undefined;
+    return matchingVoice ?? voices[0] ?? '';
+  };
   // A static catalogue needs no credentials. An unconfigured installation
   // must still support reading with an estimated timeline; only generation
   // requires a configured provider.
@@ -171,9 +180,9 @@ export async function resolveSpeechSettings(
       && voice.split('+').some((part) => !listed.voices.includes(part.trim().replace(/\([\d.]+\)$/, '')))) {
       return { error: 'That voice is not available for this provider and model. Use an ID from the list of voices.', invalid: true };
     }
-    voice ||= listed.voices[0] ?? policy.defaultVoices[0] ?? '';
+    voice ||= defaultVoice(listed.voices);
   }
-  voice ||= policy.defaultVoices[0] ?? '';
+  voice ||= defaultVoice(policy.defaultVoices);
   const language = resolveTtsLanguage({
     configuredLanguage: settings.language || 'auto',
     documentLanguage,
@@ -244,13 +253,14 @@ export async function createAdmittedPlaybackPlanOperation(input: {
 }
 
 export type PreparedReaderPlan = {
+  workerRequest: ReturnType<typeof toTtsPlaybackPlanRequest>;
   plan: ReaderPayload['plan'];
   request: ReaderPlaybackPreparation['request'];
   loadInitialTimeline: () => Promise<ReaderPlaybackPreparation['seekLayout']>;
 };
 
 export async function resolveReaderPlaybackPlan(
-  request: NextRequest,
+  request: NextRequest | null,
   documentId: string,
   scope: ResolvedSegmentDocumentScope,
   settings: ReturnType<typeof mergeDocumentSettings>,
@@ -271,7 +281,7 @@ export async function resolveReaderPlaybackPlan(
   const runtimeConfig = await getResolvedRuntimeConfig();
   const preferredFormat = storedPreferences.audioStorageFormat;
   if (isTtsStandaloneAudioFormat(preferredFormat)
-    && request.nextUrl.searchParams.getAll('audio').includes(preferredFormat)
+    && (!request || request.nextUrl.searchParams.getAll('audio').includes(preferredFormat))
     && (await getNarrationStorageCapabilities())[preferredFormat]) {
     parsed.settings.audioStorageFormat = preferredFormat;
   }
@@ -283,9 +293,11 @@ export async function resolveReaderPlaybackPlan(
       scope,
       planningInput,
       policy: runtimeConfig.computeLimitPolicies,
+      retryFailed: request !== null,
     });
   } catch (error) {
     if (!(error instanceof ComputeAdmissionLimitedError)) throw error;
+    if (!request) throw error;
     return {
       result: {
         status: 'error',
@@ -335,6 +347,7 @@ export async function resolveReaderPlaybackPlan(
       plannedCount: result.plannedCount,
     }), { documentId, readerType: scope.readerType });
   return {
+    workerRequest: toTtsPlaybackPlanRequest({ parsed, scope, ...planningInput }),
     plan,
     request: {
       documentId,

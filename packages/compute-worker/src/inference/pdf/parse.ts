@@ -2,7 +2,8 @@ import type { TextItem } from 'pdfjs-dist/types/src/display/api';
 import type { ParsedPdfDocument, ParsedPdfPage } from '../../api/types';
 import { ensureModel } from './model';
 import { runLayoutModel } from './layout-model';
-import { mergeTextWithRegions } from './document-layout';
+import { supportsNativeInference } from '../platform';
+import { mergeSourceParagraphs, mergeTextWithRegions, type PdfTextItem } from './document-layout';
 import { configurePdfjsNodeRuntime, resolvePdfjsStandardFontDataUrl } from './pdfjs';
 import { PDF_PARSER_VERSION } from '../../operations/contracts';
 import { stitchCrossPageBlocks } from './stitch';
@@ -50,7 +51,7 @@ export async function parsePdf(input: ParsePdfInput): Promise<ParsedPdfDocument>
   // Keep independent byte copies for text extraction and page rendering. pdf.js
   // can detach buffers passed to getDocument().
   const pdfBytesForText = new Uint8Array(input.pdfBytes).slice();
-  const pdfBytesForRender = new Uint8Array(input.pdfBytes).slice();
+  const pdfBytesForRender = supportsNativeInference ? input.pdfBytes : null;
 
   // eslint-disable-next-line @typescript-eslint/ban-ts-comment
   // @ts-ignore
@@ -72,7 +73,7 @@ export async function parsePdf(input: ParsePdfInput): Promise<ParsedPdfDocument>
     let sawText = resume?.sawText ?? false;
     let firstUnsavedPage = pages.length + 1;
 
-    if (firstUnsavedPage <= pdf.numPages) {
+    if (pdfBytesForRender && firstUnsavedPage <= pdf.numPages) {
       await ensureModel({ onProgress: input.onModelDownloadProgress });
     }
     for (let pageNumber = firstUnsavedPage; pageNumber <= pdf.numPages; pageNumber += 1) {
@@ -94,31 +95,9 @@ export async function parsePdf(input: ParsePdfInput): Promise<ParsedPdfDocument>
 
       if (textItems.length > 0) sawText = true;
 
-      const rendered = await renderPage({
-        pdfBytes: pdfBytesForRender.buffer.slice(
-          pdfBytesForRender.byteOffset,
-          pdfBytesForRender.byteOffset + pdfBytesForRender.byteLength,
-        ),
-        pageNumber,
-        scale: LAYOUT_RENDER_SCALE,
-      });
-      const scaleX = rendered.width / Math.max(1, viewport.width);
-      const scaleY = rendered.height / Math.max(1, viewport.height);
-      const layoutTextItems = textItems.map((item) => ({
-        ...item,
-        x: item.x * scaleX,
-        y: item.y * scaleY,
-        width: item.width * scaleX,
-        height: item.height * scaleY,
-        baseline: item.baseline === undefined ? undefined : item.baseline * scaleY,
-      }));
-      const regions = await runLayoutModel({
-        pageWidth: rendered.width,
-        pageHeight: rendered.height,
-        textItems: layoutTextItems,
-        pageImage: rendered.image,
-      });
-      const merged = mergeTextWithRegions(regions, layoutTextItems);
+      const { merged, scaleX, scaleY } = pdfBytesForRender
+        ? await modelLayout(pdfBytesForRender, pageNumber, viewport, textItems)
+        : { merged: mergeSourceParagraphs(textItems), scaleX: 1, scaleY: 1 };
       // Do not fail the full document parse when a page has text but model
       // detection/assignment yields no merged regions. Emit an empty page so
       // downstream playback/tts flows can naturally skip it.
@@ -185,4 +164,30 @@ export async function parsePdf(input: ParsePdfInput): Promise<ParsedPdfDocument>
   } finally {
     await loadingTask.destroy().catch(() => undefined);
   }
+}
+
+async function modelLayout(pdfBytes: ArrayBuffer, pageNumber: number, viewport: { width: number; height: number }, textItems: PdfTextItem[]) {
+  const rendered = await renderPage({
+    pdfBytes: pdfBytes.slice(0),
+    pageNumber,
+    scale: LAYOUT_RENDER_SCALE,
+  });
+  const scaleX = rendered.width / Math.max(1, viewport.width);
+  const scaleY = rendered.height / Math.max(1, viewport.height);
+  const layoutTextItems = textItems.map((item) => ({
+    ...item,
+    x: item.x * scaleX,
+    y: item.y * scaleY,
+    width: item.width * scaleX,
+    height: item.height * scaleY,
+    baseline: item.baseline === undefined ? undefined : item.baseline * scaleY,
+  }));
+  const regions = await runLayoutModel({
+    pageWidth: rendered.width,
+    pageHeight: rendered.height,
+    textItems: layoutTextItems,
+    pageImage: rendered.image,
+  });
+  const merged = mergeTextWithRegions(regions, layoutTextItems);
+  return { merged, scaleX, scaleY };
 }

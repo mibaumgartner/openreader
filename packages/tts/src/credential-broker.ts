@@ -1,5 +1,21 @@
 import { isBuiltInTtsProviderId, type TtsProviderId } from './provider-catalog';
 
+/** Only explicitly local addresses qualify for automatic speech generation. */
+export function isLocalSpeechEndpoint(baseUrl: string | null): boolean {
+  if (!baseUrl || !URL.canParse(baseUrl)) return false;
+  const { hostname, protocol } = new URL(baseUrl);
+  if (protocol !== 'http:' && protocol !== 'https:') return false;
+  if (['localhost', '[::1]', 'host.docker.internal'].includes(hostname)) return true;
+  if (!/^\d+\.\d+\.\d+\.\d+$/.test(hostname)) return false;
+  const [a, b] = hostname.split('.').map(Number);
+  return a === 127 || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+}
+
+export function canWarmSpeech(provider: { providerType: string; baseUrl: string | null }): boolean {
+  return provider.providerType === 'kokoro-local'
+    || (provider.providerType === 'custom-openai' && isLocalSpeechEndpoint(provider.baseUrl));
+}
+
 const SHARED_PROVIDER_SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
 
 export const TTS_CREDENTIAL_BROKER_ERROR_CODES = [

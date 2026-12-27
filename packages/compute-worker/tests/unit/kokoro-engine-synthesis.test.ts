@@ -13,6 +13,8 @@ const fake = vi.hoisted(() => ({
   onRun: null as null | (() => Promise<void>),
 }));
 
+vi.mock('../../src/inference/platform', () => ({ supportsNativeInference: true }));
+
 vi.mock('../../src/inference/onnx-thread', () => {
   type Feed = { type: string; data: Float32Array | BigInt64Array; dims: readonly number[] };
   const session = {

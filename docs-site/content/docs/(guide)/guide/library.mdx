@@ -32,6 +32,10 @@ Choose **Add Documents** at the top of the library sidebar:
 
 An admin sets the [maximum upload size](/configure/instance-settings#features).
 
+After you upload a PDF, OpenReader prepares the layout and reading plan in the background. With built-in Kokoro or a local OpenAI-compatible speech server, it can cache the opening segment using the document language and your voice settings. When you return to a PDF, the reader resumes at your saved position.
+
+On Intel Macs, OpenReader uses the PDF text layer for reading order. It cannot identify every figure or table. Use a configured speech server for narration on these Macs. Built-in Kokoro and Whisper word timing require native inference support.
+
 ## Organize
 
 ![The library with documents in a folder](/images/library.png)

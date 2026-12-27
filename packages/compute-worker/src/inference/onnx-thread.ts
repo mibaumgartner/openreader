@@ -1,5 +1,6 @@
 import { getOnnxThreadsPerJob } from '../infrastructure/config';
 import { createInferenceThread } from './inference-thread';
+import { supportsNativeInference } from './platform';
 
 export interface OnnxFeed {
   type: 'float32' | 'int64';
@@ -21,6 +22,7 @@ export interface OnnxThreadSession {
  * so a model that cannot load fails here rather than on its first run.
  */
 export async function openOnnxThreadSession(modelPath: string): Promise<OnnxThreadSession> {
+  if (!supportsNativeInference) throw new Error('Native ONNX inference is unavailable on Intel Macs.');
   const thread = createInferenceThread('inference/onnx-thread-worker',
     () => ({ modelPath, threads: getOnnxThreadsPerJob() }));
   await thread.ready();
