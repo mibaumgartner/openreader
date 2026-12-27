@@ -20,16 +20,19 @@ interface DocumentPreviewProps {
  * as an image, and the tile follows the preview operation's events until it is
  * ready.
  */
+const MAX_PREVIEW_RETRIES = 3;
+
 export function DocumentPreview({ doc }: DocumentPreviewProps) {
   const version = documentCoverVersion({ type: doc.type, lastModified: Number(doc.lastModified) });
   const identity = `${doc.id}:${version}`;
-  const src = documentPreviewImageUrl(doc.id, version);
+  const baseSrc = documentPreviewImageUrl(doc.id, version);
   // Bumped to load the image again once a pending cover is ready.
   const [attempt, setAttempt] = useState(0);
+  const src = attempt > 0 ? `${baseSrc}&r=${attempt}` : baseSrc;
   const [state, setState] = useState<{ identity: string; status: 'loading' | 'ready' | 'missing' }>({ identity, status: 'loading' });
   const [waiting, setWaiting] = useState<string | null>(null);
   const status = state.identity === identity ? state.status : 'loading';
-  const retriedRef = useRef<string | null>(null);
+  const retryCountRef = useRef<{ identity: string; count: number }>({ identity, count: 0 });
 
   if (state.identity !== identity) {
     setState({ identity, status: 'loading' });
@@ -46,8 +49,11 @@ export function DocumentPreview({ doc }: DocumentPreviewProps) {
       closeEvents?.();
       closeEvents = null;
       setWaiting(null);
-      if (next === 'retry' && retriedRef.current !== identity) {
-        retriedRef.current = identity;
+      if (retryCountRef.current.identity !== identity) {
+        retryCountRef.current = { identity, count: 0 };
+      }
+      if (next === 'retry' && retryCountRef.current.count < MAX_PREVIEW_RETRIES) {
+        retryCountRef.current.count += 1;
         setAttempt((value) => value + 1);
       } else {
         setState({ identity, status: 'missing' });
@@ -102,8 +108,10 @@ export function DocumentPreview({ doc }: DocumentPreviewProps) {
         <img
           key={`${identity}:${attempt}`}
           ref={(img) => {
-            // A cached image can finish decoding before React attaches onLoad.
-            if (img?.complete && img.naturalWidth > 0 && status === 'loading') setState({ identity, status: 'ready' });
+            // A cached image can finish decoding (or fail with 202) before React attaches handlers.
+            if (!img?.complete || status !== 'loading') return;
+            if (img.naturalWidth > 0) setState({ identity, status: 'ready' });
+            else if (waiting !== identity) setWaiting(identity);
           }}
           src={src}
           alt=""

@@ -240,7 +240,9 @@ async function markPreviewFailed(
 }
 
 function needsRefresh(row: PreviewRow, doc: PreviewSourceDocument, namespace: string | null): boolean {
-  if (row.sourceLastModifiedMs !== doc.lastModified) return true;
+  // Document blobs are content-addressed by SHA-256 documentId, so a different
+  // user uploading identical bytes with a different local file timestamp should
+  // reuse the ready preview rather than resetting the shared preview row.
   if (row.objectKey !== previewObjectKey(doc, namespace)) return true;
   return false;
 }
@@ -304,7 +306,7 @@ async function resolveWorkerPreview(
   const operation = await createAdmittedComputeOperation({
     policy: runtimeConfig.computeLimitPolicies,
     action: 'document_preview',
-    requestKey: `${doc.id}:${doc.lastModified}:${DOCUMENT_PREVIEW_VARIANT}`,
+    requestKey: `${doc.id}:${previewSourceType(doc)}:${DOCUMENT_PREVIEW_VARIANT}`,
     subject: { userId: doc.userId, isAnonymous: false },
     create: () => client.createDocumentPreviewOperation(base),
   });

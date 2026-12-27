@@ -55,3 +55,28 @@ test('enforces the type, size and redirect limits', async () => {
   respond(...Array.from({ length: 3 }, () => ({ status: 302, headers: { location: '/next' } })));
   await expect(fetchExternal('https://app.example/a', options)).rejects.toThrow('too many redirects');
 });
+
+test('rejects prematurely closed responses and malformed redirect locations', async () => {
+  vi.spyOn(https, 'request').mockImplementation(((_options: unknown, callback: (res: EventEmitter) => void) => {
+    const req = Object.assign(new EventEmitter(), {
+      end: () => {
+        const res = Object.assign(new EventEmitter(), {
+          statusCode: 200,
+          headers: { 'content-type': 'image/png' },
+          complete: false,
+          resume: () => {},
+        });
+        callback(res);
+        res.emit('data', Buffer.from('part'));
+        res.emit('close');
+      },
+      destroy: () => {},
+    });
+    return req;
+  }) as never);
+  await expect(fetchExternal('https://app.example/partial.png', options)).rejects.toThrow('Connection closed before response completed');
+
+  vi.restoreAllMocks();
+  respond({ status: 302, headers: { location: 'http://[::1' } });
+  await expect(fetchExternal('https://app.example/bad-redirect', options)).rejects.toThrow('Invalid redirect URL');
+});

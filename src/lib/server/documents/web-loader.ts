@@ -71,7 +71,15 @@ function acceptsContentType(contentType: string): boolean {
 
 /** The stored name: the offered (or requested) name, with the extension of what the link returned. */
 function fileName(offered: string, extension: string): string {
-  const base = offered.replace(/\.(pdf|epub|docx|md|markdown|mdown|mkd|txt|html?)$/i, '').trim();
+  const leaf = offered
+    .replace(/[\x00-\x1f\x7f]/g, '')
+    .split(/[\\/]/)
+    .filter(Boolean)
+    .at(-1) ?? '';
+  const base = leaf
+    .replace(/\.(pdf|epub|docx|md|markdown|mdown|mkd|txt|html?)$/i, '')
+    .replace(/^\.+/, '')
+    .trim();
   return `${base.slice(0, 200) || 'document'}.${extension}`;
 }
 

@@ -50,6 +50,9 @@ export function buildDocumentPreviewOperationKey(input: {
   targetWidth?: number;
 }): string {
   const width = documentPreviewWidth(input.documentType, input.targetWidth);
+  // Document IDs are SHA-256 content hashes, so concurrent uploads of identical
+  // bytes with different per-user file timestamps share one preview operation
+  // and one preview-scope metadata hash instead of thrashing on the same S3 key.
   return [
     'document_preview',
     'v1',
@@ -59,7 +62,6 @@ export function buildDocumentPreviewOperationKey(input: {
     input.documentType,
     input.previewKind,
     input.sourceObjectKey,
-    String(Math.max(0, Math.floor(input.sourceLastModifiedMs))),
     ...(width === 400 ? [] : [`width=${width}`]),
     ...(isTextCoverType(input.documentType) ? [`text-cover=${TEXT_COVER_REVISION}`] : []),
   ].join('|');

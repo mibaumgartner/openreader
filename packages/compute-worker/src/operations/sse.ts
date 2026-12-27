@@ -10,16 +10,20 @@ export interface SseFrameInput<T = unknown> {
 export function encodeSseFrame<T = unknown>(input: SseFrameInput<T>): string {
   const lines: string[] = [];
   if (typeof input.comment === 'string') {
-    lines.push(`: ${input.comment}`);
+    for (const line of input.comment.replace(/\r\n/g, '\n').split(/[\r\n]/)) {
+      lines.push(`: ${line}`);
+    }
   }
   if (typeof input.retry === 'number' && Number.isFinite(input.retry)) {
     lines.push(`retry: ${Math.max(0, Math.floor(input.retry))}`);
   }
   if (typeof input.id !== 'undefined') {
-    lines.push(`id: ${String(input.id)}`);
+    const sanitizedId = String(input.id).replace(/[\r\n]+/g, '');
+    if (sanitizedId) lines.push(`id: ${sanitizedId}`);
   }
-  if (typeof input.event === 'string' && input.event.trim()) {
-    lines.push(`event: ${input.event}`);
+  if (typeof input.event === 'string') {
+    const sanitizedEvent = input.event.replace(/[\r\n]+/g, '').trim();
+    if (sanitizedEvent) lines.push(`event: ${sanitizedEvent}`);
   }
   if (typeof input.data !== 'undefined') {
     const serialized = typeof input.data === 'string' ? input.data : JSON.stringify(input.data);

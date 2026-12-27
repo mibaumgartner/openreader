@@ -431,7 +431,7 @@ async function main() {
         console.error(`Embedded nats-server failed to start: ${error instanceof Error ? error.message : String(error)}`);
         scheduleFatalShutdown('nats-server', null, null, 'failed to start');
       });
-      await waitForEndpoint(`http://127.0.0.1:${embeddedNatsMonitorPort}/healthz`, 20, 'Embedded nats-server');
+      await waitForEndpoint(`http://127.0.0.1:${embeddedNatsMonitorPort}/healthz`, 20, 'Embedded nats-server', fetch, { requireOk: true });
       console.log(`Embedded nats-server is ready at nats://127.0.0.1:${embeddedNatsPort}`);
 
       console.log(`Starting embedded compute-worker on 127.0.0.1:${embeddedWorkerPort}...`);
@@ -487,7 +487,7 @@ async function main() {
       // spend most of a minute on them while Defender scans each one. A worker
       // that exits instead ends startup at once through the exit handler above;
       // the desktop shell allows the whole runtime 120 s.
-      await waitForEndpoint(`http://127.0.0.1:${embeddedWorkerPort}/health/ready`, 90, 'Embedded compute-worker');
+      await waitForEndpoint(`http://127.0.0.1:${embeddedWorkerPort}/health/ready`, 90, 'Embedded compute-worker', fetch, { requireOk: true });
       workerReady = true;
       console.log(`Embedded compute-worker is ready at http://127.0.0.1:${embeddedWorkerPort}`);
     }

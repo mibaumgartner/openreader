@@ -91,22 +91,36 @@ export function resolveWeedMiniAdvertiseHost(
   return bind;
 }
 
-export async function waitForEndpoint(url, timeoutSeconds, serviceName = 'service', fetchImpl = fetch) {
-  const deadline = Date.now() + Math.max(1, timeoutSeconds) * 1000;
+export async function waitForEndpoint(
+  url,
+  timeoutSeconds,
+  serviceName = 'service',
+  fetchImpl = fetch,
+  { requireOk = false, retryDelayMs = 1000 } = {},
+) {
+  const deadline = Date.now() + Math.max(0.05, timeoutSeconds) * 1000;
+  let lastStatus = null;
   while (Date.now() < deadline) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 2000);
     try {
       const response = await fetchImpl(url, { method: 'GET', signal: controller.signal });
-      if (response) return;
+      if (response) {
+        if (!requireOk || response.ok) return;
+        lastStatus = response.status;
+        await response.body?.cancel?.().catch(() => undefined);
+      }
     } catch {
       // Retry until the startup deadline.
     } finally {
       clearTimeout(timeoutId);
     }
-    await delay(1000);
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    await delay(Math.min(retryDelayMs, remaining));
   }
-  throw new Error(`${serviceName} did not become ready at ${url} within ${timeoutSeconds}s.`);
+  const detail = lastStatus !== null ? ` (last HTTP ${lastStatus})` : '';
+  throw new Error(`${serviceName} did not become ready at ${url} within ${timeoutSeconds}s${detail}.`);
 }
 
 // weed mini runs a master, filer, volume server and admin server behind its S3
@@ -222,14 +236,22 @@ export function unwrapWeedFilerKek(wrapped, passphrase) {
  * @param {typeof fetch} [fetchImpl]
  * @returns {Promise<boolean>}
  */
-export async function reconcileWeedMiniKek(dir, filerUrl, env = {}, fetchImpl = fetch) {
+export async function reconcileWeedMiniKek(
+  dir,
+  filerUrl,
+  env = {},
+  fetchImpl = fetch,
+  { timeoutMs = 10_000 } = {},
+) {
   if (env.WEED_S3_SSE_KEK || env.WEED_S3_SSE_KEY || env.WEED_S3_SSE_KEK_PASSPHRASE) return false;
   const keyFile = path.join(dir, WEED_MINI_KEK_FILE);
   const current = readTrimmed(keyFile);
   if (!current) return false;
 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), Math.max(1, timeoutMs));
   try {
-    const response = await fetchImpl(`${filerUrl}${FILER_KEK_PATH}`);
+    const response = await fetchImpl(`${filerUrl}${FILER_KEK_PATH}`, { signal: controller.signal });
     if (response.status === 404) return false;
     if (!response.ok) throw new Error(`the filer answered ${response.status}`);
     const stored = (await response.text()).trim();
@@ -245,6 +267,8 @@ export async function reconcileWeedMiniKek(dir, filerUrl, env = {}, fetchImpl = 
       `Could not check the SeaweedFS encryption key in ${keyFile} against ${FILER_KEK_PATH}: `
       + `${error instanceof Error ? error.message : String(error)}. No stored data was changed.`,
     );
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 
@@ -273,6 +297,8 @@ async function pickPairedPortCandidate() {
   return 10000 + crypto.randomInt(MAX_PAIRED_PORT - 10000 + 1);
 }
 
+const MAX_PORT_ATTEMPTS = 128;
+
 /**
  * Chooses weed mini's internal ports. Each HTTP port keeps the value weed
  * persisted in mini.options, else mini's default, as long as it and its gRPC
@@ -289,6 +315,7 @@ async function pickPairedPortCandidate() {
  *   reserved?: number[],
  *   isFree?: (port: number, bindHost: string) => Promise<boolean>,
  *   pickFree?: (bindHost: string) => Promise<number>,
+ *   maxAttempts?: number,
  * }} [options]
  * @returns {Promise<Array<[string, number]>>}
  */
@@ -297,6 +324,7 @@ export async function resolveWeedMiniInternalPorts(dir, bindHost, {
   reserved = [],
   isFree = isPortFree,
   pickFree = pickPairedPortCandidate,
+  maxAttempts = MAX_PORT_ATTEMPTS,
 } = {}) {
   const persisted = readWeedMiniOptions(dir);
   const taken = new Set([s3Port, ...reserved].map(Number));
@@ -312,7 +340,14 @@ export async function resolveWeedMiniInternalPorts(dir, bindHost, {
   // The S3 gateway's HTTP port is the operator's, so only its gRPC partner is
   // chosen, first, so an internal pair cannot take it when the pair could move instead.
   let s3Grpc = s3Port + WEED_GRPC_PORT_OFFSET;
-  while (!await usable(s3Grpc)) s3Grpc = await pickFree(bindHost);
+  let s3Attempts = 0;
+  while (!await usable(s3Grpc)) {
+    if (s3Attempts >= maxAttempts) {
+      throw new Error(`Could not find a free port for SeaweedFS s3.port.grpc on ${bindHost} after ${maxAttempts} attempts.`);
+    }
+    s3Attempts += 1;
+    s3Grpc = await pickFree(bindHost);
+  }
   claim('s3.port.grpc', s3Grpc);
 
   for (const [key, fallback] of WEED_MINI_INTERNAL_PORTS) {
@@ -323,7 +358,12 @@ export async function resolveWeedMiniInternalPorts(dir, bindHost, {
         break;
       }
     }
+    let attempts = 0;
     while (port === null) {
+      if (attempts >= maxAttempts) {
+        throw new Error(`Could not find a free port pair for SeaweedFS ${key} on ${bindHost} after ${maxAttempts} attempts.`);
+      }
+      attempts += 1;
       const candidate = await pickFree(bindHost);
       if (await usablePair(candidate)) port = candidate;
     }
