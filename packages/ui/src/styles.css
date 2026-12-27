@@ -189,9 +189,30 @@ html {
     color-mix(in oklab, color-mix(in oklab, var(--base) 68%, transparent) var(--pane-tint), transparent)
   );
   -webkit-backdrop-filter: blur(var(--pane-blur)) saturate(var(--liquid-saturate));
-  backdrop-filter: var(--glass-refract,) blur(var(--pane-blur)) saturate(var(--liquid-saturate));
+  backdrop-filter: blur(var(--pane-blur)) saturate(var(--liquid-saturate));
   box-shadow: var(--pane-shadow, inset 0 0 0 1px var(--glass-edge), inset 0 1px 0 var(--glass-glint), var(--glass-shadow));
   color: var(--foreground);
+
+  /* Keep zero added specificity via :where() so data-glass='off' and
+     prefers-reduced-transparency always win cleanly in source order. */
+  &:where([data-glass-refract]) {
+    backdrop-filter: var(--glass-refract) blur(var(--pane-blur)) saturate(var(--liquid-saturate));
+  }
+
+  /* Touch devices (iPhone, iPad, mobile WebKit) float menus, dialogs and
+     player bars directly over dense reading text; raise frost opacity so
+     underlying text never competes with controls, while keeping glass-clear
+     overlays over covers translucent (except caption plates marked glass-caption). */
+  @media (pointer: coarse) {
+    &:where(:not(.glass-clear)) {
+      background: color-mix(in oklab, var(--surface-solid) 99%, transparent);
+      -webkit-backdrop-filter: blur(18px) saturate(1.35);
+      backdrop-filter: blur(18px) saturate(1.35);
+    }
+    &:where(.glass-caption) {
+      background: color-mix(in oklab, var(--surface-solid) 97%, transparent);
+    }
+  }
 
   /* Glass turned off: a solid pane that still lifts off the page. */
   &:where(html[data-glass='off'] *):not(:where(.lumen, .lumen *)) {

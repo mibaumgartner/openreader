@@ -86,13 +86,13 @@ function PanelRow({
       aria-pressed={active || undefined}
       aria-keyshortcuts={shortcut?.aria}
       className={cn(
-        'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors duration-fast ease-standard focus:outline-hidden focus-visible:bg-accent-wash focus-visible:text-accent',
+        'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors duration-fast ease-standard focus:outline-hidden focus-visible:bg-accent-wash focus-visible:text-accent [@media(pointer:coarse)]:min-h-10 [@media(pointer:coarse)]:px-2.5 [@media(pointer:coarse)]:py-2 [@media(pointer:coarse)]:text-sm',
         active ? 'bg-accent-wash text-accent' : 'text-foreground hover:bg-accent-wash hover:text-accent',
         'disabled:cursor-not-allowed disabled:bg-transparent disabled:text-faint',
       )}
     >
       {children}
-      {shortcut ? <span aria-hidden="true" className="ml-auto hidden gap-1 pl-2 sm:inline-flex">{shortcut.labels.map((label) => <KeyHint key={label}>{label}</KeyHint>)}</span> : null}
+      {shortcut ? <span aria-hidden="true" className="ml-auto hidden gap-1 pl-2 sm:inline-flex [@media(pointer:coarse)]:hidden">{shortcut.labels.map((label) => <KeyHint key={label}>{label}</KeyHint>)}</span> : null}
     </button>
   );
 }
@@ -194,7 +194,7 @@ export function DocumentHeaderMenu({
                       {savedHighlights.currentHighlighted ? 'Remove highlighting from current passage' : 'Highlight current passage'}
                     </PanelRow>
                   </div>
-                  <div className="flex items-center justify-between gap-2 border-t border-line-soft py-1 pl-3 pr-1.5 text-xs text-foreground">
+                  <div className="flex items-center justify-between gap-2 border-t border-line-soft py-1 pl-3 pr-1.5 text-xs text-foreground [@media(pointer:coarse)]:py-1.5 [@media(pointer:coarse)]:text-sm">
                     <span className="flex items-center gap-2">
                       <ZoomIcon aria-hidden="true" className="h-4 w-4 text-soft" />
                       Zoom

@@ -155,7 +155,7 @@ function DocRow({
       data-doc-tile
       aria-selected={isSelected}
       className={
-        'group grid grid-cols-[28px_minmax(0,1fr)_44px_72px_104px_28px] sm:grid-cols-[28px_minmax(0,1fr)_56px_96px_140px_32px] items-center text-[12px] border-b border-line-soft transition-colors duration-base ease-standard ' +
+        'group grid grid-cols-[32px_minmax(0,1fr)_64px_96px_32px] sm:grid-cols-[28px_minmax(0,1fr)_56px_88px_124px_32px] md:grid-cols-[28px_minmax(0,1fr)_56px_96px_140px_32px] items-center text-[12px] border-b border-line-soft transition-colors duration-base ease-standard ' +
         // iOS: suppress the long-press link preview/callout and selection magnifier so the
         // long-press is handed to the touch DnD backend instead of the native preview.
         'select-none [-webkit-touch-callout:none] ' +
@@ -180,7 +180,7 @@ function DocRow({
           prefetch={false}
           draggable={false}
           onClick={handleClick}
-          className={'flex items-center gap-2 min-w-0 py-1.5' + (doc.author ? '' : ' flex-1')}
+          className={'flex items-center gap-2 min-w-0 py-2.5 sm:py-1.5 [@media(pointer:coarse)]:min-h-11' + (doc.author ? '' : ' flex-1')}
         >
           <KindIcon doc={doc} />
           <span className="truncate">{doc.name}</span>
@@ -191,11 +191,11 @@ function DocRow({
           </span>
         )}
       </span>
-      <span className="px-2 text-[11px] text-soft uppercase tracking-wide">{documentKindLabel(doc.type)}</span>
+      <span className="hidden sm:block px-2 text-[11px] text-soft uppercase tracking-wide">{documentKindLabel(doc.type)}</span>
       <span className="px-2 text-[11px] text-soft text-right tabular-nums">
         {formatDocumentSize(doc.size)}
       </span>
-      <span className="px-2 text-[11px] text-soft tabular-nums">
+      <span className="px-2 text-[11px] text-soft tabular-nums truncate">
         {formatDate(doc.lastModified)}
       </span>
       <DocumentActionsMenu doc={doc} actions={actions} />
@@ -228,9 +228,9 @@ export function ListView({
   };
 
   return (
-    <div ref={scrollRef} onClick={handleBackgroundClick} className="flex-1 min-h-0 overflow-y-auto pt-(--header-inset) scroll-pt-[calc(var(--header-inset,0px)+3rem)]">
+    <div ref={scrollRef} onClick={handleBackgroundClick} className="flex-1 min-h-0 overflow-y-auto pt-(--header-inset) pb-[env(safe-area-inset-bottom,0px)] scroll-pt-[calc(var(--header-inset,0px)+3rem)]">
       {banner}
-      <div data-bar="top" className={cn(listHeadingsClass, 'grid grid-cols-[28px_minmax(0,1fr)_44px_72px_104px_28px] sm:grid-cols-[28px_minmax(0,1fr)_56px_96px_140px_32px]')}>
+      <div data-bar="top" className={cn(listHeadingsClass, 'grid grid-cols-[32px_minmax(0,1fr)_64px_96px_32px] sm:grid-cols-[28px_minmax(0,1fr)_56px_88px_124px_32px] md:grid-cols-[28px_minmax(0,1fr)_56px_96px_140px_32px]')}>
         <span className="flex items-center justify-center">
           <SelectCheck
             checked={allSelected}
@@ -241,7 +241,7 @@ export function ListView({
           />
         </span>
         <HeaderCell label="Name" field="name" sortBy={sortBy} sortDirection={sortDirection} onSortChange={onSortChange} />
-        <HeaderCell label="Kind" field="type" sortBy={sortBy} sortDirection={sortDirection} onSortChange={onSortChange} />
+        <HeaderCell label="Kind" field="type" sortBy={sortBy} sortDirection={sortDirection} onSortChange={onSortChange} className="hidden sm:flex" />
         <HeaderCell label="Size" field="size" sortBy={sortBy} sortDirection={sortDirection} onSortChange={onSortChange} align="right" />
         <HeaderCell label="Modified" field="date" sortBy={sortBy} sortDirection={sortDirection} onSortChange={onSortChange} />
         <span />

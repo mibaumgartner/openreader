@@ -158,7 +158,7 @@ function GalleryThumb({
       <div
         className={
           over
-            ? 'glass-pane glass-clear absolute! inset-x-1 bottom-1 z-10 rounded-sm px-1.5 py-1'
+            ? 'glass-pane glass-clear glass-caption absolute! inset-x-1 bottom-1 z-10 rounded-sm px-1.5 py-1'
             : 'px-2 py-1.5 flex items-center gap-1.5 border-t transition-colors duration-base ' +
               (active ? 'bg-surface-sunken border-accent-line' : 'bg-surface border-line')
         }
@@ -260,12 +260,12 @@ export function GalleryView({
                   <DocumentPreview key={`${activeDoc.type}-${activeDoc.id}-${activeDoc.lastModified}`} doc={activeDoc} />
                 </div>
               </div>
-              <div className="text-center">
-                <h2 className="text-[14px] font-semibold text-foreground truncate max-w-[320px]">
+              <div className="w-full text-center">
+                <h2 className="text-[14px] font-semibold text-foreground truncate max-w-full">
                   {activeDoc.name}
                 </h2>
                 {activeDoc.author && (
-                  <p className="text-[12px] text-soft truncate max-w-[320px]">{activeDoc.author}</p>
+                  <p className="text-[12px] text-soft truncate max-w-full">{activeDoc.author}</p>
                 )}
                 <p className="text-[11px] text-soft">
                   {documentKindLabel(activeDoc.type)} • {formatDocumentSize(activeDoc.size)}
@@ -308,7 +308,7 @@ export function GalleryView({
       <div className="shrink-0 border-t border-line-soft bg-linear-to-b from-surface to-surface-sunken">
         <div
           ref={railRef}
-          className="flex gap-2.5 overflow-x-auto pl-4 pr-3 pt-2.5 pb-1.5 snap-x snap-proximity scroll-pl-4 sm:scroll-pl-5 scroll-pr-3 sm:scroll-pr-4"
+          className="flex gap-2.5 overflow-x-auto pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(0.75rem,env(safe-area-inset-right,0px))] pt-2.5 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] snap-x snap-proximity scroll-pl-4 sm:scroll-pl-5 scroll-pr-3 sm:scroll-pr-4"
         >
           {documents.map((doc, i) => (
             <GalleryThumb

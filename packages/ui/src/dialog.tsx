@@ -231,7 +231,7 @@ export function ModalFrame({
       onClose={onClose}
       onKeyDown={onKeyDown}
       labelledBy={titleId}
-      overlayClassName="relative flex min-h-full items-start justify-center px-safe-4 pt-6 pb-4 text-center sm:items-center sm:pt-4"
+      overlayClassName="relative flex min-h-full items-start justify-center px-safe-4 pt-[max(1.5rem,env(safe-area-inset-top,0px))] pb-[max(1rem,env(safe-area-inset-bottom,0px))] text-center sm:items-center sm:pt-[max(1rem,env(safe-area-inset-top,0px))]"
     >
       <TitleIdContext.Provider value={titleId}>
         <div data-testid={panelTestId} className={dialogPanelStyles({ size, className: panelClassName })}>
@@ -281,8 +281,10 @@ export function DrawerFrame({
     >
       <div
         className={cn(
-          'glass-pane h-full rounded-none',
-          side === 'left' ? 'animate-slide-in-left' : 'animate-slide-in-right',
+          'glass-pane h-full rounded-none pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]',
+          side === 'left'
+            ? 'animate-slide-in-left pl-[env(safe-area-inset-left,0px)]'
+            : 'animate-slide-in-right pr-[env(safe-area-inset-right,0px)]',
           className,
         )}
       >

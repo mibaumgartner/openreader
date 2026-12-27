@@ -196,7 +196,7 @@ export default function TTSPlayer({ isPlaybackReady: rendererPlaybackReady = tru
     <div ref={barRef} className="pointer-events-none absolute inset-x-0 bottom-0 z-30 sm:px-(--floating-gap) sm:pb-[max(var(--floating-gap),env(safe-area-inset-bottom))] sm:docked-player:p-0" data-app-ttsbar>
     <section aria-label="Playback controls" data-bar="bottom" className="pointer-events-auto relative w-full border-t border-line-soft glass-pane max-sm:glass-flush sm:rounded-lg sm:border-t-0 sm:docked-player:glass-flush sm:docked-player:rounded-none sm:docked-player:border-t">
       {/* Top Edge Scrubber bar */}
-      <div className="group/scrubber absolute -top-2.5 left-0 right-0 z-40 sm:left-4 sm:right-4 sm:docked-player:left-0 sm:docked-player:right-0 h-5 hover:[--playback-rail-height:4px] active:[--playback-rail-height:4px] sm:top-[-5px] sm:h-2.5">
+      <div className="group/scrubber absolute -top-3.5 left-0 right-0 z-40 h-7 hover:[--playback-rail-height:4px] active:[--playback-rail-height:4px] sm:left-4 sm:right-4 sm:docked-player:left-0 sm:docked-player:right-0 sm:top-[-5px] sm:h-2.5 [@media(pointer:coarse)]:-top-3.5 [@media(pointer:coarse)]:h-7">
         {/* Rail: the whole document. Foreground-mixed so it stays visible in dark themes. */}
         <div className={cn(scrubberStyles.rail, "transition-[height] duration-fast")} />
 
@@ -251,18 +251,20 @@ export default function TTSPlayer({ isPlaybackReady: rendererPlaybackReady = tru
             scrubOriginSecRef.current = null;
             setPreviewSec(null);
           }}
-          className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-transparent disabled:cursor-not-allowed disabled:opacity-40
+          className="absolute inset-0 h-full w-full touch-none cursor-pointer appearance-none bg-transparent disabled:cursor-not-allowed disabled:opacity-40
             [&::-webkit-slider-runnable-track]:h-[2px] [&::-webkit-slider-runnable-track]:bg-transparent
-            [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-1 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-accent [&::-webkit-slider-thumb]:mt-[-7px] [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:duration-fast
+            [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-1.5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-accent [&::-webkit-slider-thumb]:mt-[-7px] [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:duration-fast
             [&::-webkit-slider-thumb]:shadow-[0_0_0_1px_color-mix(in_srgb,var(--background)_70%,transparent),0_1px_6px_color-mix(in_srgb,var(--accent)_55%,transparent)]
             [&::-webkit-slider-thumb]:group-hover/scrubber:scale-y-125 [&::-webkit-slider-thumb]:group-active/scrubber:scale-y-150
             sm:[&::-webkit-slider-thumb]:h-3 sm:[&::-webkit-slider-thumb]:w-[3px] sm:[&::-webkit-slider-thumb]:mt-[-5px]
+            [@media(pointer:coarse)]:[&::-webkit-slider-thumb]:h-4 [@media(pointer:coarse)]:[&::-webkit-slider-thumb]:w-4 [@media(pointer:coarse)]:[&::-webkit-slider-thumb]:mt-[-7px]
             
             [&::-moz-range-track]:h-[3px] [&::-moz-range-track]:bg-transparent sm:[&::-moz-range-track]:h-[2px]
-            [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-1 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-accent [&::-moz-range-thumb]:transition-transform [&::-moz-range-thumb]:duration-fast
+            [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-1.5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-accent [&::-moz-range-thumb]:transition-transform [&::-moz-range-thumb]:duration-fast
             [&::-moz-range-thumb]:shadow-[0_0_0_1px_color-mix(in_srgb,var(--background)_70%,transparent),0_1px_6px_color-mix(in_srgb,var(--accent)_55%,transparent)]
             [&::-moz-range-thumb]:group-hover/scrubber:scale-y-125 [&::-moz-range-thumb]:group-active/scrubber:scale-y-150
-            sm:[&::-moz-range-thumb]:h-3 sm:[&::-moz-range-thumb]:w-[3px]"
+            sm:[&::-moz-range-thumb]:h-3 sm:[&::-moz-range-thumb]:w-[3px]
+            [@media(pointer:coarse)]:[&::-moz-range-thumb]:h-4 [@media(pointer:coarse)]:[&::-moz-range-thumb]:w-4"
         />
         {/* Tooltip Popup */}
         {previewSec !== null && playbackDurationSec > 0 && (
@@ -300,16 +302,16 @@ export default function TTSPlayer({ isPlaybackReady: rendererPlaybackReady = tru
         )}
       </div>
 
-      <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] grid-rows-[auto_auto] items-center gap-x-2 gap-y-1 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:flex sm:justify-between sm:gap-4 sm:py-1.5 sm:docked-player:pb-[max(0.375rem,env(safe-area-inset-bottom))]">
+      <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] grid-rows-[auto_auto] items-center gap-x-2 gap-y-1.5 px-safe-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom,0px))] sm:flex sm:justify-between sm:gap-4 sm:px-3 sm:py-1.5 sm:docked-player:px-safe-3 sm:docked-player:pb-[max(0.5rem,env(safe-area-inset-bottom,0px))]">
         {/* Left side: Speed control & Voice control */}
         <div className="contents sm:flex sm:min-w-0 sm:flex-1 sm:items-center sm:justify-start sm:gap-1">
-          <div className="col-start-1 row-start-2 justify-self-start">
+          <div className="col-start-1 row-start-2 min-w-0 justify-self-start">
             <SpeedControl
               disabled={isProcessing}
               setAudioPlayerSpeedAndRestart={setAudioPlayerSpeedAndRestart}
             />
           </div>
-          <div className="col-start-3 row-start-2 justify-self-end">
+          <div className="col-start-3 row-start-2 min-w-0 max-w-full justify-self-end">
             <VoicesControl onOpen={onOpenVoicePanel} />
           </div>
         </div>
@@ -323,7 +325,7 @@ export default function TTSPlayer({ isPlaybackReady: rendererPlaybackReady = tru
               aria-label="Skip backward"
               aria-keyshortcuts={playbackShortcuts ? 'ArrowLeft' : undefined}
               disabled={!canSkip}
-              className="relative h-9 w-9 rounded-full sm:h-8 sm:w-8 sm:rounded-md"
+              className="relative h-10 w-10 rounded-full sm:h-8 sm:w-8 sm:rounded-md [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 [@media(pointer:coarse)]:rounded-full"
             >
               <SkipBackwardIcon className="w-5 h-5" />
             </IconButton>
@@ -339,7 +341,7 @@ export default function TTSPlayer({ isPlaybackReady: rendererPlaybackReady = tru
             aria-keyshortcuts={playbackShortcuts ? 'Space' : undefined}
             aria-busy={playbackControl.isPending}
             disabled={!isPlaying && (!playbackReady || !hasReadableContent)}
-            className="relative h-11 w-11 rounded-full bg-transparent text-soft hover:bg-accent-wash hover:text-accent sm:h-8 sm:w-8 sm:rounded-md"
+            className="relative h-11 w-11 rounded-full bg-transparent text-soft hover:bg-accent-wash hover:text-accent sm:h-8 sm:w-8 sm:rounded-md [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 [@media(pointer:coarse)]:rounded-full"
           >
             {showLoadingRing && <PlaybackLoadingRing />}
             {isPlaying
@@ -355,7 +357,7 @@ export default function TTSPlayer({ isPlaybackReady: rendererPlaybackReady = tru
               aria-label="Skip forward"
               aria-keyshortcuts={playbackShortcuts ? 'ArrowRight' : undefined}
               disabled={!canSkip}
-              className="relative h-9 w-9 rounded-full sm:h-8 sm:w-8 sm:rounded-md"
+              className="relative h-10 w-10 rounded-full sm:h-8 sm:w-8 sm:rounded-md [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 [@media(pointer:coarse)]:rounded-full"
             >
               <SkipForwardIcon className="w-5 h-5" />
             </IconButton>
@@ -372,7 +374,7 @@ export default function TTSPlayer({ isPlaybackReady: rendererPlaybackReady = tru
             <div
               role="group"
               aria-label="Reading position"
-              className="mx-auto flex h-6 shrink-0 items-center text-xs text-soft sm:mx-0"
+              className="mx-auto flex min-h-6 shrink-0 items-center text-xs text-soft sm:mx-0"
             >
               {navigator}
               <ReaderFollowControls />

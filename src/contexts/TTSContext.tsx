@@ -729,6 +729,7 @@ export function TTSProvider({ children }: { children: ReactNode }): ReactElement
     resolvedLanguage,
     clearSegmentCaches,
     playbackPlanRequest,
+    defaultPdfSkipBlockKinds,
     skipToOrdinal, playbackSegments,
     registerLocationChangeHandler,
     setIsEPUB,

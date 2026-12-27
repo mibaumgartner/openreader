@@ -21,4 +21,21 @@ describe('icons grid layout', () => {
     expect(style.gridTemplateColumns).not.toContain('1fr');
     expect(style.justifyContent).toBe('start');
   });
+
+  test('uses balanced full-width columns on compact phone viewports even with few items', () => {
+    const phoneMd = iconsGridStyle('md', 2, { suppressSingleRowStretch: true, gridWidthPx: 366 });
+    expect(phoneMd.gridTemplateColumns).toBe('repeat(2, minmax(0, 1fr))');
+    expect(phoneMd.justifyContent).toBeUndefined();
+
+    const phoneSm = iconsGridStyle('sm', 2, { suppressSingleRowStretch: true, gridWidthPx: 366 });
+    expect(phoneSm.gridTemplateColumns).toBe('repeat(3, minmax(0, 1fr))');
+
+    const phoneXl = iconsGridStyle('xl', 2, { suppressSingleRowStretch: true, gridWidthPx: 366 });
+    expect(phoneXl.gridTemplateColumns).toBe('repeat(1, minmax(0, 1fr))');
+
+    // Wide screens keep desktop single-row non-stretch behavior.
+    const desktopMd = iconsGridStyle('md', 2, { suppressSingleRowStretch: true, gridWidthPx: 1000 });
+    expect(desktopMd.gridTemplateColumns).toContain('repeat(auto-fill');
+    expect(desktopMd.justifyContent).toBe('start');
+  });
 });

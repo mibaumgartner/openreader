@@ -112,4 +112,16 @@ describe('createTapGuard', () => {
     guard.pointerDown({ clientX: 10, clientY: 10, button: 0 });
     expect(guard.isTap(click(10, 10, true))).toBe(false);
   });
+
+  it('allows slightly wider finger roll for touch taps while keeping mouse slop tight', () => {
+    const guard = createTapGuard();
+    guard.pointerDown({ clientX: 10, clientY: 10, button: 0, pointerType: 'mouse' });
+    expect(guard.isTap(click(19, 10))).toBe(false);
+
+    guard.pointerDown({ clientX: 10, clientY: 10, button: 0, pointerType: 'touch' });
+    expect(guard.isTap(click(19, 10))).toBe(true);
+
+    guard.pointerDown({ clientX: 10, clientY: 10, button: 0, pointerType: 'touch' });
+    expect(guard.isTap(click(30, 10))).toBe(false);
+  });
 });

@@ -18,7 +18,7 @@ export function ZoomControl({ value, onIncrease, onDecrease, min, max, shortcuts
           onClick={onDecrease}
           disabled={value <= min}
           size="sm"
-          className="h-6 w-6 text-sm leading-none"
+          className="h-6 w-6 text-sm leading-none [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
           aria-label="Zoom out"
         >
           −
@@ -30,7 +30,7 @@ export function ZoomControl({ value, onIncrease, onDecrease, min, max, shortcuts
           onClick={onIncrease}
           disabled={value >= max}
           size="sm"
-          className="h-6 w-6 text-sm leading-none"
+          className="h-6 w-6 text-sm leading-none [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
           aria-label="Zoom in"
         >
           ＋

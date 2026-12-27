@@ -9,6 +9,7 @@ const TILE_WIDTH_PX: Record<IconSize, number> = {
 };
 
 const SMALL_GRID_ITEM_COUNT = 3;
+const COMPACT_GRID_MAX_WIDTH_PX = 640;
 export const GRID_GAP_PX = 12;
 
 export function iconTileWidthPx(iconSize: IconSize): number {
@@ -32,8 +33,19 @@ function responsiveGridTemplate(iconSize: IconSize, itemCount: number, suppressS
 export function iconsGridStyle(
   iconSize: IconSize,
   itemCount: number,
-  options?: { suppressSingleRowStretch?: boolean },
+  options?: { suppressSingleRowStretch?: boolean; gridWidthPx?: number },
 ): CSSProperties {
+  const gridWidthPx = options?.gridWidthPx;
+  if (typeof gridWidthPx === 'number' && Number.isFinite(gridWidthPx) && gridWidthPx > 0 && gridWidthPx < COMPACT_GRID_MAX_WIDTH_PX) {
+    // On phones, fill balanced columns across the viewport instead of leaving a
+    // wide dead gap on the right when only 1–3 documents are present.
+    const minCols = iconSize === 'xl' ? 1 : 2;
+    const cols = Math.max(minCols, maxColumnsForIconGrid(iconSize, gridWidthPx));
+    return {
+      gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+      gap: `${GRID_GAP_PX}px`,
+    };
+  }
   const suppressSingleRowStretch = Boolean(options?.suppressSingleRowStretch);
   return {
     gridTemplateColumns: responsiveGridTemplate(iconSize, itemCount, suppressSingleRowStretch),

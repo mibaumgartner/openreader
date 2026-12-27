@@ -39,7 +39,7 @@ export const SpeedControl = ({
       <PopoverTrigger
         disabled={disabled}
         aria-label={`Playback speed ${formatPlaybackSpeed(localAudioSpeed)}`}
-        className="space-x-0.5 px-1.5 py-0.5 text-xs sm:space-x-1 sm:px-2 sm:py-1 sm:text-sm disabled:cursor-wait disabled:opacity-60"
+        className="min-h-9 space-x-1 px-2 py-1 text-xs sm:min-h-0 sm:px-2 sm:py-1 sm:text-sm [@media(pointer:coarse)]:min-h-10 [@media(pointer:coarse)]:px-2.5 disabled:cursor-wait disabled:opacity-60"
       >
         <SpeedometerIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
         <span>{formatPlaybackSpeed(localAudioSpeed)}</span>

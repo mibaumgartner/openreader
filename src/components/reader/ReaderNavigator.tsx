@@ -9,7 +9,7 @@ import {
   IconButton, Input, PopoverRoot, PopoverSurface, PopoverTrigger, Tooltip, cn,
 } from '@openreader/ui';
 
-const pillStepButton = 'h-6 w-6 rounded-full';
+const pillStepButton = 'h-8 w-8 rounded-full sm:h-6 sm:w-6 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9';
 
 export function ReaderFollowControls() {
   const { followingNarration, setFollowingNarration, returnToNarration } = useTTS();
@@ -136,7 +136,7 @@ export function PageJumpControl({
           <Tooltip label="Go to page" side="top">
             <PopoverTrigger
               ref={triggerRef}
-              className="h-6 whitespace-nowrap rounded-full px-2 text-xs tabular-nums"
+              className="h-8 whitespace-nowrap rounded-full px-2.5 text-xs tabular-nums sm:h-6 sm:px-2 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:px-3"
               onClick={() => {
                 setInputValue('');
                 window.setTimeout(() => {

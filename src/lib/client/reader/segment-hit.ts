@@ -250,6 +250,8 @@ export function rangeForTokens(tokens: readonly HitToken[], startToken: number, 
 const INTERACTIVE_SELECTOR = 'a[href], button, input, select, textarea, label, summary, [role="button"], [role="link"]';
 /** Pointer travel beyond this is a drag (or a text selection gesture), not a tap. */
 const TAP_SLOP_PX = 6;
+/** Touch pointers naturally roll slightly more during a tap than a mouse click. */
+const TOUCH_TAP_SLOP_PX = 12;
 
 type TapEvent = Pick<MouseEvent, 'button' | 'clientX' | 'clientY' | 'defaultPrevented' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey' | 'target'>;
 
@@ -259,17 +261,18 @@ type TapEvent = Pick<MouseEvent, 'button' | 'clientX' | 'clientY' | 'defaultPrev
  * on click.
  */
 export function createTapGuard() {
-  let down: { x: number; y: number } | null = null;
+  let down: { x: number; y: number; slop: number } | null = null;
   return {
-    pointerDown(event: { clientX: number; clientY: number; button: number }) {
-      down = event.button === 0 ? { x: event.clientX, y: event.clientY } : null;
+    pointerDown(event: { clientX: number; clientY: number; button: number; pointerType?: string }) {
+      const slop = event.pointerType === 'touch' ? TOUCH_TAP_SLOP_PX : TAP_SLOP_PX;
+      down = event.button === 0 ? { x: event.clientX, y: event.clientY, slop } : null;
     },
     isTap(event: TapEvent): boolean {
       const start = down;
       down = null;
       if (event.button !== 0 || event.defaultPrevented) return false;
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
-      if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > TAP_SLOP_PX) return false;
+      if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > start.slop) return false;
       const target = event.target as Element | null;
       if (target && typeof target.closest === 'function' && target.closest(INTERACTIVE_SELECTOR)) return false;
       const view = (target?.ownerDocument?.defaultView ?? null) as Window | null;

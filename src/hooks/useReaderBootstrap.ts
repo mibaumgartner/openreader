@@ -186,8 +186,12 @@ export function useReaderBootstrap(documentId: string | undefined) {
     bootstrapSettingsAtStart.current = lastSettingsCommit.current;
     queryClient.setQueryData<ReaderBootstrapResult>(key, pending);
   }, [key, queryClient]);
-  const { mutateAsync: retryBootstrap, isPending: retrying, error: retryError, variables: retryOwner } = useMutation({
-    mutationFn: (_request: { owner: string; key: typeof key; dataUpdateCount: number }) => loadBootstrap(true),
+  const { mutateAsync: retryBootstrap, isPending: retrying, error: retryError, variables: retryOwner } = useMutation<
+    ReaderBootstrapResult,
+    Error,
+    { owner: string; key: typeof key; dataUpdateCount: number }
+  >({
+    mutationFn: () => loadBootstrap(true),
     onSuccess: (snapshot, request) => {
       const state = queryClient.getQueryState(request.key);
       if ((state?.dataUpdateCount ?? 0) === request.dataUpdateCount) {
