@@ -32,6 +32,16 @@ export const RUNTIME_SEED = JSON.stringify({
   providers: [{ slug: 'kokoro', displayName: 'Kokoro', providerType: 'kokoro-local' }],
 });
 
+/**
+ * Returns the initial provider seed for the host target. Intel Macs (darwin-x64)
+ * lack an onnxruntime-node binary, so built-in Kokoro cannot run there and is
+ * omitted from the default seed.
+ */
+export function runtimeSeedForPlatform(platform = process.platform, arch = process.arch) {
+  if (platform === 'darwin' && arch === 'x64') return null;
+  return RUNTIME_SEED;
+}
+
 function exe(name) {
   return process.platform === 'win32' ? `${name}.exe` : name;
 }
@@ -209,8 +219,9 @@ export async function startRuntime({ root, dataDir, logDir, onExit }) {
     // The standalone server runs from the read-only bundle, so point the local
     // library at userData instead of its default beside server.js.
     IMPORT_LIBRARY_DIRS: library,
-    RUNTIME_SEED_JSON: RUNTIME_SEED,
   });
+  const seed = runtimeSeedForPlatform();
+  if (seed) env.RUNTIME_SEED_JSON = seed;
   // Libraries Linux Node.js needs that the system may lack (scripts/stage.mjs).
   // Bootstrap passes its environment on, so every runtime process finds them.
   const nodeLib = path.join(root, 'node', 'lib');

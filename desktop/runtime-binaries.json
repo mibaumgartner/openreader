@@ -1,10 +1,11 @@
 {
-  "comment": "Upstream binaries the desktop app bundles beside the runtime, pinned by SHA-256. ffmpeg comes from packaging/ffmpeg, and Node.js is the version that ran the build. SeaweedFS publishes no Windows Arm build, so win32-arm64 runs the x64 one under emulation. SeaweedFS must be 4.25 or later: older weed mini routes its internal gRPC through /tmp Unix sockets that cannot exist on Windows (seaweedfs#9430). There is no Intel Mac target: onnxruntime-node has shipped no darwin-x64 binary since 1.24.",
+  "comment": "Upstream binaries the desktop app and local Intel Mac runner bundle beside the runtime, pinned by SHA-256. ffmpeg comes from packaging/ffmpeg, and Node.js is the version that ran the build. SeaweedFS publishes no Windows Arm build, so win32-arm64 runs the x64 one under emulation. SeaweedFS must be 4.25 or later: older weed mini routes its internal gRPC through /tmp Unix sockets that cannot exist on Windows (seaweedfs#9430). darwin-x64 has no onnxruntime-node binary since 1.24, so Intel Mac runs with native ONNX inference disabled (text-layer PDF parsing and configured speech servers).",
   "nats": {
     "version": "2.11.17",
     "license": "https://raw.githubusercontent.com/nats-io/nats-server/v2.11.17/LICENSE",
     "targets": {
       "darwin-arm64": { "url": "https://github.com/nats-io/nats-server/releases/download/v2.11.17/nats-server-v2.11.17-darwin-arm64.tar.gz", "sha256": "e17d11c5e9cb0824e003013304ba3d96ca24adbff9998084c746869c0347be9b" },
+      "darwin-x64": { "url": "https://github.com/nats-io/nats-server/releases/download/v2.11.17/nats-server-v2.11.17-darwin-amd64.tar.gz", "sha256": "17511c7bad18aa6b911d83f8907f5fc371369eec30bd9b16d3fba0100d54518c" },
       "linux-arm64": { "url": "https://github.com/nats-io/nats-server/releases/download/v2.11.17/nats-server-v2.11.17-linux-arm64.tar.gz", "sha256": "d21df24f262f34f8bf6d1f0bca557c08429e433fd9f60f6983105539ae517feb" },
       "linux-x64": { "url": "https://github.com/nats-io/nats-server/releases/download/v2.11.17/nats-server-v2.11.17-linux-amd64.tar.gz", "sha256": "ad608dd0ea8bbfa58c40e3b8f58ed67478eec26166ec49c502db8d17589b51b5" },
       "win32-arm64": { "url": "https://github.com/nats-io/nats-server/releases/download/v2.11.17/nats-server-v2.11.17-windows-arm64.zip", "sha256": "dc047714f30bcddc08d2847c3a0eda9820e0a5e4526d94fd5f18501d37797760" },
@@ -16,6 +17,7 @@
     "license": "https://raw.githubusercontent.com/seaweedfs/seaweedfs/4.59/LICENSE",
     "targets": {
       "darwin-arm64": { "url": "https://github.com/seaweedfs/seaweedfs/releases/download/4.59/darwin_arm64.tar.gz", "sha256": "a4264d3e8aacc785be75a8e1b6407724c0d9d64dd398f0ba9d02846be3cdde67" },
+      "darwin-x64": { "url": "https://github.com/seaweedfs/seaweedfs/releases/download/4.59/darwin_amd64.tar.gz", "sha256": "3cfc0e8a0bf0e7e3062cc178827a6ce99d1395780457c3679cd18d447030597a" },
       "linux-arm64": { "url": "https://github.com/seaweedfs/seaweedfs/releases/download/4.59/linux_arm64.tar.gz", "sha256": "671fec214cf7ffcd92be414524790d726f77676e874d12f7d0f58d504456bf08" },
       "linux-x64": { "url": "https://github.com/seaweedfs/seaweedfs/releases/download/4.59/linux_amd64.tar.gz", "sha256": "6d4d63ecde9772b34aea4a23d159179dab050ad5d0163d2718d619c88728d8ab" },
       "win32-arm64": { "url": "https://github.com/seaweedfs/seaweedfs/releases/download/4.59/windows_amd64.zip", "sha256": "319d9bcf31f5b3bf011519c141a7670cb03db219240353c5a5703f72f8a94481" },

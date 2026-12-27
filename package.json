@@ -12,6 +12,8 @@
     "check:install-profile": "node scripts/check-install-profile.mjs",
     "start": "pnpm --filter @openreader/bootstrap start pnpm start:raw",
     "start:raw": "next start -p 3003",
+    "start:intel-mac": "node scripts/intel-mac-run.mjs",
+    "dev:intel-mac": "node scripts/intel-mac-run.mjs --dev",
     "lint": "eslint src",
     "test": "vitest run",
     "test:e2e": "playwright test",

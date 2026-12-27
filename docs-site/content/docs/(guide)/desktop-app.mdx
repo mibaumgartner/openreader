@@ -16,7 +16,7 @@ OpenReader Desktop is the full reader as one app for macOS, Windows and Linux, w
 | Linux | `AppImage` and `.deb` for x86-64 and ARM64 | Most distributions; `.deb` for Debian and Ubuntu |
 
 - Windows SmartScreen may ask you to confirm the first launch, because the installer is not signed.
-- Intel Macs have no build. Use [Docker Compose](/deploy/docker-compose) instead.
+- Intel Macs have no signed `.dmg` installer because `onnxruntime-node` no longer ships `darwin-x64` binaries. Run OpenReader locally with one command (`pnpm start:intel-mac` or `./scripts/run-intel-mac.sh` — see [Local Development](/deploy/local-development#intel-mac-quick-start)) or use [Docker Compose](/deploy/docker-compose). On Intel Macs, PDFs use the text layer and narration uses any configured cloud or self-hosted TTS provider.
 
 Every installer is also attached to its [GitHub release](https://github.com/richardr1126/openreader/releases).
 
