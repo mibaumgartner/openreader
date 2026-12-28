@@ -4,7 +4,10 @@ import { variants } from './variants';
 import { motionPress } from './tokens';
 
 export const toolbarButtonStyles = variants({
-  base: cn('inline-flex h-7 items-center rounded-md px-2 text-xs disabled:pointer-events-none disabled:opacity-50', motionPress),
+  base: cn(
+    'inline-flex h-7 items-center justify-center rounded-md px-2 text-xs disabled:pointer-events-none disabled:opacity-50 [@media(pointer:coarse)]:min-h-10 [@media(pointer:coarse)]:min-w-10 [@media(pointer:coarse)]:px-2.5',
+    motionPress,
+  ),
   variants: {
     active: {
       true: 'accent-fill text-accent',
@@ -72,7 +75,7 @@ export function ToolbarSegment({
     <button
       type={type}
       className={cn(
-        'inline-flex h-6 items-center justify-center rounded-sm text-xs transition-[color,background-color,box-shadow] duration-fast ease-standard',
+        'inline-flex h-6 items-center justify-center rounded-sm text-xs transition-[color,background-color,box-shadow] duration-fast ease-standard [@media(pointer:coarse)]:min-h-9 [@media(pointer:coarse)]:min-w-9',
         // The chosen segment is "on" like a toolbar button: the accent wash under one accent rim.
         active ? 'accent-fill text-accent' : 'text-soft hover:accent-fill hover:text-accent',
         className,

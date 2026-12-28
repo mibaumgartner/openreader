@@ -143,10 +143,19 @@ function stageDeployments() {
 
 /**
  * onnxruntime-node ships its native library for every platform (about 280 MB);
- * keep only this target's.
+ * keep only this target's. Intel Macs (darwin-x64) have no onnxruntime-node
+ * binary since 1.24; the worker disables native ONNX there and falls back to
+ * text-layer PDF parsing and external/cloud speech providers.
  */
 function pruneOnnxRuntime() {
   const bin = path.join(runtimeDir, 'embedded-compute-worker', 'node_modules', 'onnxruntime-node', 'bin');
+  if (!fs.existsSync(bin)) {
+    if (target === 'darwin-x64') {
+      console.log('[stage] darwin-x64: onnxruntime-node binaries absent; native ONNX stays disabled.');
+      return;
+    }
+    throw new Error(`onnxruntime-node/bin is missing for ${target}.`);
+  }
   for (const napi of fs.readdirSync(bin)) {
     for (const platform of fs.readdirSync(path.join(bin, napi))) {
       const platformDir = path.join(bin, napi, platform);
@@ -160,7 +169,13 @@ function pruneOnnxRuntime() {
     }
   }
   const kept = fs.readdirSync(bin).some((napi) => fs.existsSync(path.join(bin, napi, process.platform, process.arch)));
-  if (!kept) throw new Error(`onnxruntime-node has no ${target} build, so voices and word timing cannot run there.`);
+  if (!kept) {
+    if (target === 'darwin-x64') {
+      console.log('[stage] darwin-x64: pruned foreign onnxruntime-node binaries; running with text-layer PDF and external speech providers.');
+      return;
+    }
+    throw new Error(`onnxruntime-node has no ${target} build, so voices and word timing cannot run there.`);
+  }
 }
 
 /**

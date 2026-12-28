@@ -20,11 +20,27 @@ OpenReader is an open-source, self-host-friendly text-to-speech document reader 
 
 | Platform | Installers |
 | --- | --- |
-| macOS 12+ | `.dmg` for Apple silicon (signed and notarized) |
+| macOS 12+ | `.dmg` for Apple silicon (signed and notarized); Intel Macs use the local runner (`pnpm start:intel-mac`) or Docker Compose |
 | Windows 10+ | `.exe` for x64 and Arm |
 | Linux | `AppImage` and `.deb` for x86-64 and ARM64 |
 
 **[Download for your computer](https://openreader.richardr.dev/download)** · [Desktop docs](https://docs.openreader.richardr.dev/desktop-app) · [All releases](https://github.com/richardr1126/openreader/releases)
+
+### Intel Mac (`darwin-x64`) quick start
+
+Intel Macs do not have a signed `.dmg` because `onnxruntime-node` no longer ships `darwin-x64` binaries. Run OpenReader locally from a checkout with Node.js (22+ / 26 recommended) and `pnpm@12`:
+
+```bash
+git clone https://github.com/mibaumgartner/openreader.git
+cd openreader
+pnpm install
+
+# First start only: set an initial admin email and a 16+ character password
+# in .env or your shell so you can configure a speech provider in Admin -> Providers.
+BOOTSTRAP_ADMIN_EMAIL=you@example.com BOOTSTRAP_ADMIN_PASSWORD='<16+ char password>' pnpm start:intel-mac
+```
+
+The runner binds locally to `127.0.0.1` (default port `3003`, customizable with `--port <n>`), downloads SHA-256-verified `darwin-x64` `nats-server` and `weed` binaries if missing, generates a persistent `AUTH_SECRET` (`docstore/intel-mac-auth-secret`) before building, and opens OpenReader once ready. After signing in, change your password in **Settings → Account** to unlock **Settings → Admin → Providers** and configure a cloud or self-hosted TTS server (PDFs use the text layer automatically on Intel Macs).
 
 Want to self-host for several people instead? **Get started in the [docs](https://docs.openreader.richardr.dev/)**. On iPhone, iPad, or Mac, try the separate native app on [TestFlight](https://testflight.apple.com/join/eJTYjDwV).
 

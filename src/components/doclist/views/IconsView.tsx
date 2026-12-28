@@ -32,6 +32,7 @@ export function IconsView({
   const scrollRef = useRef<HTMLDivElement>(null);
   useRunsUnderBars(scrollRef);
   const [suppressSingleRowStretch, setSuppressSingleRowStretch] = useState(false);
+  const [gridWidthPx, setGridWidthPx] = useState<number | undefined>(undefined);
 
   useEffect(() => {
     setVisibleOrder(documents);
@@ -42,7 +43,9 @@ export function IconsView({
     if (!node) return;
 
     const recompute = () => {
-      const maxColumns = maxColumnsForIconGrid(iconSize, node.clientWidth);
+      const width = node.clientWidth;
+      setGridWidthPx((prev) => (prev === width ? prev : width));
+      const maxColumns = maxColumnsForIconGrid(iconSize, width);
       const isSingleRow = documents.length > 0 && documents.length <= maxColumns;
       setSuppressSingleRowStretch((prev) => (prev === isSingleRow ? prev : isSingleRow));
     };
@@ -67,11 +70,11 @@ export function IconsView({
       className="flex-1 min-h-0 overflow-y-auto pt-(--header-inset) scroll-pt-(--header-inset)"
     >
       {banner}
-      <div className="p-3">
+      <div className="px-safe-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))]">
         <div
           ref={gridRef}
           className="grid"
-          style={iconsGridStyle(iconSize, documents.length, { suppressSingleRowStretch })}
+          style={iconsGridStyle(iconSize, documents.length, { suppressSingleRowStretch, gridWidthPx })}
         >
           {documents.map((doc) => (
             <DocumentTile

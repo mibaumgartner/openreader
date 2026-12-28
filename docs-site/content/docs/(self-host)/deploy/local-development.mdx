@@ -52,6 +52,33 @@ Make sure `$HOME/.local/bin` is on your `PATH`.
 
 pnpm 10 and earlier cannot switch to the pinned version and stop with an error. Upgrade with `brew upgrade pnpm`, or `npm install -g pnpm@12` where npm installed it.
 
+## Intel Mac quick start
+
+There is no signed Apple `.dmg` for Intel Macs (`darwin-x64`), because `onnxruntime-node` has shipped no `darwin-x64` binary since 1.24. With Node.js (22+ / 26 recommended) and `pnpm@12`, run OpenReader locally from this checkout (or clone `https://github.com/mibaumgartner/openreader.git`):
+
+```bash
+git clone https://github.com/mibaumgartner/openreader.git
+cd openreader
+pnpm install
+
+# Before the first start, supply an initial administrator account (password >= 16 chars)
+# in .env or your shell; never commit credentials.
+BOOTSTRAP_ADMIN_EMAIL=owner@example.com \
+BOOTSTRAP_ADMIN_PASSWORD='<at least 16 characters>' \
+pnpm start:intel-mac
+```
+
+You can also run `./scripts/run-intel-mac.sh` directly, or `pnpm dev:intel-mac` for development hot reload. After the first sign-in, change the bootstrap password in **Settings → Account** to unlock **Settings → Admin → Providers** and configure a TTS provider.
+
+What the runner handles automatically:
+
+- Verifies supported `x64` native dependencies (`better-sqlite3`, `@napi-rs/canvas`, and `ffmpeg-static` or system `ffmpeg`).
+- Uses runnable `nats-server` and `weed` binaries from `PATH` or cache, or downloads and SHA-256-verifies the pinned `darwin-x64` binaries from `desktop/runtime-binaries.json` into `docstore/bin/darwin-x64` (replacing any corrupt or non-executable cached copy; no Homebrew install required for them).
+- Binds locally to `127.0.0.1` by default, ensures `AUTH_SECRET` (persisted once with mode `0600` under `docstore/intel-mac-auth-secret` if not already set in `.env` or your shell) and `BASE_URL` are populated before running `pnpm build`, and passes your chosen `--port <n>` straight through to Next.js and bootstrap.
+- Builds automatically on first start and opens `http://127.0.0.1:3003` (or your custom `--port`) once ready (pass `--no-open`, `--port <n>`, `--build`, or `--check` as needed).
+
+Because native ONNX inference is unavailable on `darwin-x64`, built-in Kokoro, Whisper word alignment, and PP-DocLayoutV3 stay disabled. PDFs fall back to the PDF text layer, and narration works with any configured cloud provider (Fish Audio, OpenRouter, OpenAI, Google AI Studio, Replicate) or self-hosted speech server (such as Kokoro-FastAPI in Docker).
+
 ## Run it
 
 ```bash

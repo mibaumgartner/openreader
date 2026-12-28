@@ -36,10 +36,24 @@ export async function downloadModelArtifact(input: {
     throw new Error(`Download failed for ${input.url}: ${response.status} ${response.statusText}`);
   }
 
-  const responseBytes = Number(response.headers.get('content-length') ?? 0);
-  const totalBytes = Math.max(0, Number(input.expectedBytes ?? 0)) || responseBytes;
+  const contentEncoding = (response.headers.get('content-encoding') ?? '').trim().toLowerCase();
+  const hasContentEncoding = contentEncoding !== '' && contentEncoding !== 'identity';
+  const rawContentLength = Number(response.headers.get('content-length') ?? 0);
+  // Content-Length reflects the compressed wire size when content-encoding is set,
+  // while fetch() yields decoded bytes; only compare decoded length against it when unencoded.
+  const responseBytes = !hasContentEncoding && Number.isFinite(rawContentLength) && rawContentLength > 0
+    ? rawContentLength
+    : 0;
+  const expectedBytes = Number.isFinite(Number(input.expectedBytes)) && Number(input.expectedBytes) > 0
+    ? Number(input.expectedBytes)
+    : 0;
+  const totalBytes = expectedBytes || responseBytes;
   if (!response.body) {
     const bytes = new Uint8Array(await response.arrayBuffer());
+    input.signal?.throwIfAborted();
+    if (responseBytes > 0 && bytes.byteLength !== responseBytes) {
+      throw new Error(`Truncated download for ${input.url}: received ${bytes.byteLength} of ${responseBytes} bytes`);
+    }
     await input.onProgress?.({ downloadedBytes: bytes.byteLength, totalBytes: totalBytes || bytes.byteLength });
     await writeFile(input.outPath, bytes);
     return bytes.byteLength;
@@ -60,6 +74,9 @@ export async function downloadModelArtifact(input: {
       await file.write(value);
       downloadedBytes += value.byteLength;
       await input.onProgress?.({ downloadedBytes, totalBytes: totalBytes || downloadedBytes });
+    }
+    if (responseBytes > 0 && downloadedBytes !== responseBytes) {
+      throw new Error(`Truncated download for ${input.url}: received ${downloadedBytes} of ${responseBytes} bytes`);
     }
   } catch (error) {
     await reader.cancel().catch(() => undefined);

@@ -167,7 +167,7 @@ export function FinderToolbar({
               active,
               'aria-pressed': active,
               'aria-label': `${label} view`,
-              className: 'w-7',
+              className: 'w-7 [@media(pointer:coarse)]:w-9',
               children: <Icon className="w-4 h-4" />,
             };
             if (value !== 'icons') {
@@ -237,7 +237,7 @@ export function FinderToolbar({
                 options={SORT_OPTIONS}
                 onChange={(opt) => onSortByChange(opt.value)}
                 aria-label={`Sort by ${currentSort.label}`}
-                buttonClassName="min-w-[86px] justify-between"
+                buttonClassName="min-w-[76px] lg:min-w-[86px] justify-between"
               />
             </Tooltip>
           </div>
@@ -250,7 +250,7 @@ export function FinderToolbar({
             options={STATUS_OPTIONS}
             onChange={(opt) => onStatusFilterChange(opt.value)}
             aria-label={`Reading status: ${currentStatus.label}`}
-            buttonClassName="shrink-0 min-w-[96px] justify-between"
+            buttonClassName="shrink-0 min-w-[88px] lg:min-w-[96px] justify-between"
             renderValue={(opt) => (
               <span className="flex items-center gap-1.5">
                 {opt.value !== 'any' && (
@@ -283,7 +283,7 @@ export function FinderToolbar({
           onChange={(e) => onQueryChange(e.target.value)}
           placeholder="Search"
           aria-label="Search documents"
-          className="hidden h-7 w-[200px] md:flex"
+          className="hidden h-7 min-w-[116px] shrink md:flex md:w-[144px] lg:w-[200px] [@media(pointer:coarse)]:h-10"
           icon={<SearchIcon className="w-3.5 h-3.5" />}
         />
 

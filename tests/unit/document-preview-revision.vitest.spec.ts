@@ -88,4 +88,18 @@ describe('replacing covers made by an earlier revision', () => {
     state.resolve.mockResolvedValue({ artifact: artifact(current), operation: null });
     await expect(ensureDocumentPreview(doc('html', 'article.md'), null)).resolves.toMatchObject({ state: 'ready', objectKey: current });
   });
+
+  test('reuses a ready cover across different per-user file timestamps for identical content', async () => {
+    const current = `${prefix}/text-card-r3-640.jpg`;
+    state.objects.add(current);
+    await db.insert(documentPreviews).values({
+      documentId: id, namespace: '', variant: 'card-400-jpeg', status: 'ready', sourceLastModifiedMs: 100,
+      objectKey: current, width: 640,
+    });
+
+    await expect(ensureDocumentPreview({ ...doc('html', 'article.md'), lastModified: 999 }, null))
+      .resolves.toMatchObject({ state: 'ready', objectKey: current });
+    expect(state.resolve).not.toHaveBeenCalled();
+    expect(state.create).not.toHaveBeenCalled();
+  });
 });

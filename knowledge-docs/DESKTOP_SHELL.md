@@ -232,8 +232,12 @@ beside the installers; it never uploads. On macOS electron-builder signs every M
 the hardened runtime and Electron's JIT entitlements, which the bundled Node.js
 needs; a local build uses whatever identity is in the keychain.
 
-There is no Intel Mac build: onnxruntime-node has shipped no darwin-x64 binary
-since 1.24, so `stage` stops there. Desktop and Docker bundle SeaweedFS 4.59.
+There is no signed Intel Mac release DMG: `onnxruntime-node` has shipped no
+`darwin-x64` binary since 1.24. `desktop/runtime-binaries.json` pins verified
+`darwin-x64` `nats-server` and `weed` binaries so `scripts/intel-mac-run.mjs`
+(`pnpm start:intel-mac`) and local `darwin-x64` staging (`desktop/scripts/stage.mjs`)
+run cleanly with native ONNX disabled (and `desktop/src/runtime.mjs` omits the
+`kokoro-local` seed on `darwin-x64`). Desktop and Docker bundle SeaweedFS 4.59.
 It must stay at 4.25 or later: older `weed mini` routes its internal gRPC
 through `/tmp` Unix sockets, which do not exist on Windows (seaweedfs#9430).
 Newer `weed mini` keeps its SSE-S3 key in `.mini_sse_kek` and ignores the key

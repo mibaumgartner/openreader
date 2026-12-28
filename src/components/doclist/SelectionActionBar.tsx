@@ -42,14 +42,14 @@ export function SelectionActionBar({ actions }: { actions: DocumentActions }) {
   const docs = selection.getSelectedDocs();
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex justify-center px-3">
+    <div className="pointer-events-none absolute inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom,0px))] z-30 flex justify-center px-safe-3">
       <div
         role="toolbar"
         aria-label="Selected documents"
         className={`${floatingPane} pointer-events-auto flex max-w-full animate-fade-in items-center gap-1 p-1.5`}
       >
         <Tooltip label="Clear selection" shortcut="Esc" side="top">
-          <IconButton size="sm" onClick={clear} aria-label="Clear selection" aria-keyshortcuts="Escape">
+          <IconButton size="sm" onClick={clear} aria-label="Clear selection" aria-keyshortcuts="Escape" className="[@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10">
             <CloseIcon className="h-4 w-4" />
           </IconButton>
         </Tooltip>
@@ -57,13 +57,13 @@ export function SelectionActionBar({ actions }: { actions: DocumentActions }) {
           {selectionSize} selected
         </span>
         {selectionSize < visibleCount && (
-          <Button variant="ghost" size="sm" className="hidden sm:inline-flex" onClick={selectAll}>
+          <Button variant="ghost" size="sm" className="hidden sm:inline-flex [@media(pointer:coarse)]:min-h-10" onClick={selectAll}>
             Select all
           </Button>
         )}
         <span className="mx-0.5 h-5 w-px bg-line" aria-hidden="true" />
         <MenuRoot>
-          <MenuTrigger render={<Button variant="ghost" size="sm" className="gap-1.5" />}>
+          <MenuTrigger render={<Button variant="ghost" size="sm" className="gap-1.5 [@media(pointer:coarse)]:min-h-10" />}>
             <FolderIcon className="h-4 w-4" />
             Move
           </MenuTrigger>
@@ -79,7 +79,7 @@ export function SelectionActionBar({ actions }: { actions: DocumentActions }) {
         <Button
           variant="ghost"
           size="sm"
-          className="gap-1.5 text-danger hover:bg-danger-wash hover:text-danger"
+          className="gap-1.5 text-danger hover:bg-danger-wash hover:text-danger [@media(pointer:coarse)]:min-h-10"
           onClick={() => actions.onDelete(docs)}
         >
           <TrashIcon className="h-4 w-4" />

@@ -59,6 +59,7 @@ Read the relevant reference below before changing an architectural boundary.
 
 | Area | References |
 | --- | --- |
+| Speech & inference models, config, troubleshooting, cross-agent workflow | [Agent development guide](knowledge-docs/AGENT_DEVELOPMENT_GUIDE.md) |
 | Code ownership, local startup, compatibility, deployment | [Codebase conventions](knowledge-docs/CODEBASE_CONVENTIONS.md) |
 | Browser tests, current matrix, debugging | [Browser testing](knowledge-docs/BROWSER_TESTING.md) |
 | Sessions, OAuth, worker credentials | [Authentication](knowledge-docs/AUTHENTICATION.md), [User management and bootstrap](knowledge-docs/USER_MANAGEMENT_AND_BOOTSTRAP.md) |

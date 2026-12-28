@@ -79,26 +79,31 @@ export function bindTapToSeek(
     clearHover();
     seek(hit.ordinal);
   };
-  const onMouseMove = (event: Event) => {
-    const mouse = event as MouseEvent;
-    // Buttons held means a drag or a selection in progress, never a tap.
-    if (mouse.buttons !== 0) {
+  const onPointerMove = (event: Event) => {
+    const pointer = event as PointerEvent;
+    // Touch and stylus taps should not paint sticky hover underlines on iOS/iPadOS.
+    if (pointer.pointerType && pointer.pointerType !== 'mouse') {
       clearHover();
       return;
     }
-    pending = { clientX: mouse.clientX, clientY: mouse.clientY, target: mouse.target };
+    // Buttons held means a drag or a selection in progress, never a tap.
+    if (pointer.buttons !== 0) {
+      clearHover();
+      return;
+    }
+    pending = { clientX: pointer.clientX, clientY: pointer.clientY, target: pointer.target };
     if (!frame) frame = (doc.defaultView ?? window).requestAnimationFrame(applyHover);
   };
 
   surface.addEventListener('pointerdown', onPointerDown);
   surface.addEventListener('click', onClick);
-  surface.addEventListener('mousemove', onMouseMove);
+  surface.addEventListener('pointermove', onPointerMove);
   leaveHost.addEventListener('mouseleave', clearHover);
   return () => {
     if (frame) (doc.defaultView ?? window).cancelAnimationFrame(frame);
     surface.removeEventListener('pointerdown', onPointerDown);
     surface.removeEventListener('click', onClick);
-    surface.removeEventListener('mousemove', onMouseMove);
+    surface.removeEventListener('pointermove', onPointerMove);
     leaveHost.removeEventListener('mouseleave', clearHover);
     clearHover();
   };

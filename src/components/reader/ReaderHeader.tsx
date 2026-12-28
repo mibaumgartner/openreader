@@ -18,11 +18,11 @@ export function ReaderHeader({
   return (
     <Header
       left={
-        <ButtonLink href="/app" variant="secondary" size="sm" className="gap-2" aria-label="Back to documents" onClick={onBackToDocuments}>
-          <svg className="w-3 h-3" fill="currentColor" stroke="currentColor" viewBox="0 0 24 24">
+        <ButtonLink href="/app" variant="secondary" size="sm" className="gap-2 [@media(pointer:coarse)]:min-h-10 [@media(pointer:coarse)]:px-3" aria-label="Back to documents" onClick={onBackToDocuments}>
+          <svg className="w-3 h-3 shrink-0" fill="currentColor" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
           </svg>
-          Documents
+          <span className="sr-only xs:not-sr-only">Documents</span>
         </ButtonLink>
       }
       title={title}

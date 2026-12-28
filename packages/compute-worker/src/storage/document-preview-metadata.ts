@@ -67,7 +67,6 @@ export async function inspectDocumentPreviewMetadata(
       || parsed.namespace !== input.namespace
       || parsed.documentType !== input.documentType
       || parsed.sourceObjectKey !== input.sourceObjectKey
-      || parsed.sourceLastModifiedMs !== input.sourceLastModifiedMs
       || parsed.previewKind !== input.previewKind
       || parsed.rendererVersion !== (input.rendererVersion?.trim() || DOCUMENT_PREVIEW_RENDERER_VERSION)
       || parsed.objectKey !== objectKey

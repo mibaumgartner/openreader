@@ -36,7 +36,7 @@ function CloseSettingsLink() {
     <Link
       href="/app"
       aria-label="Close settings"
-      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-soft transition-colors duration-base hover:bg-accent-wash hover:text-accent focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-soft transition-colors duration-base hover:bg-accent-wash hover:text-accent focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10"
     >
       <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
@@ -121,7 +121,7 @@ export function SettingsPage({ initialSection }: { initialSection?: SettingsSect
             </SidebarNav>
           </div>
 
-          <div className="shrink-0 border-t border-line-soft px-2 pb-2 pt-2">
+          <div className="shrink-0 border-t border-line-soft px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))]">
             <SidebarNav>
               <SidebarNavItem
                 compact
@@ -163,7 +163,7 @@ export function SettingsPage({ initialSection }: { initialSection?: SettingsSect
                       onClick={() => selectSection(section.id)}
                       aria-label={section.label}
                       aria-current={active ? 'page' : undefined}
-                      className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors duration-base focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
+                      className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors duration-base focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
                         active
                           ? 'border-accent-line bg-surface-sunken text-accent'
                           : 'border-transparent text-foreground hover:bg-accent-wash hover:text-accent'

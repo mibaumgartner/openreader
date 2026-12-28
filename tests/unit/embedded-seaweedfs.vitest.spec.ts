@@ -12,6 +12,7 @@ import {
   resolveWeedMiniDisabledComponents,
   resolveWeedMiniInternalPorts,
   unwrapWeedFilerKek,
+  waitForEndpoint,
   WEED_MINI_DISABLED_COMPONENTS,
 } from '../../packages/bootstrap/src/embedded-seaweedfs.mjs';
 
@@ -167,6 +168,49 @@ describe('embedded SeaweedFS internal ports', () => {
       ...WEED_MINI_DISABLED_COMPONENTS, '-s3.port.lance=0', '-admin.port.legacy=0', '-mq.broker=false', '-vector=false',
     ]);
   });
+
+  test('fails fast with a clear error when no free ports can be allocated', async () => {
+    await expect(resolveWeedMiniInternalPorts(dataDir(), '127.0.0.1', {
+      isFree: async () => false,
+      pickFree: async () => 45000,
+      maxAttempts: 3,
+    })).rejects.toThrow(/Could not find a free port for SeaweedFS s3\.port\.grpc/);
+
+    await expect(resolveWeedMiniInternalPorts(dataDir(), '127.0.0.1', {
+      isFree: async (port) => port === 18333,
+      pickFree: async () => 45000,
+      maxAttempts: 3,
+    })).rejects.toThrow(/Could not find a free port pair for SeaweedFS master\.port/);
+  });
+});
+
+describe('waitForEndpoint readiness', () => {
+  test('retries past 503 until HTTP 200 when requireOk is enabled', async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(new Response('booting', { status: 503 }))
+      .mockResolvedValueOnce(new Response('ok', { status: 200 })) as unknown as typeof fetch;
+
+    await expect(waitForEndpoint(
+      'http://127.0.0.1:8081/health/ready',
+      2,
+      'Embedded compute-worker',
+      fetchImpl,
+      { requireOk: true, retryDelayMs: 5 },
+    )).resolves.toBeUndefined();
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  test('fails with the last HTTP status when requireOk never receives 2xx', async () => {
+    const fetchImpl = vi.fn(async () => new Response('not ready', { status: 503 })) as unknown as typeof fetch;
+
+    await expect(waitForEndpoint(
+      'http://127.0.0.1:4222/healthz',
+      0.08,
+      'Embedded nats-server',
+      fetchImpl,
+      { requireOk: true, retryDelayMs: 10 },
+    )).rejects.toThrow(/last HTTP 503/);
+  });
 });
 
 describe('weed mini SSE-S3 key', () => {
@@ -234,6 +278,17 @@ describe('weed mini SSE-S3 key', () => {
       .rejects.toThrow(/unknown format.*No stored data was changed/);
     await expect(reconcileWeedMiniKek(dir, filerUrl, {}, filer(wrap(filerKek, 'other'))))
       .rejects.toThrow(/No stored data was changed/);
+    expect(keyIn(dir)).toBe(miniKek);
+  });
+
+  test('aborts a stalled filer request on timeout without changing the local key', async () => {
+    const dir = dataDir();
+    const stalledFetch = vi.fn((_url: string, init?: RequestInit) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+    })) as unknown as typeof fetch;
+
+    await expect(reconcileWeedMiniKek(dir, filerUrl, {}, stalledFetch, { timeoutMs: 20 }))
+      .rejects.toThrow(/aborted.*No stored data was changed/);
     expect(keyIn(dir)).toBe(miniKek);
   });
 });

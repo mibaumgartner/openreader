@@ -47,3 +47,19 @@ test('converts a web page to Markdown', async () => {
   expect(source).toMatchObject({ kind: 'page', title: 'Essay', language: 'en' });
   expect(source.kind === 'page' && source.content).toContain('A paragraph long enough');
 });
+
+test('sanitizes path separators and control characters in Content-Disposition filenames', async () => {
+  reply('application/pdf', '%PDF-1.7 body', {
+    contentDisposition: 'attachment; filename="../../secret/..\\..\\report\r\n\u0000.pdf"',
+    finalUrl: 'https://example.test/download',
+  });
+  const source = await fetchUrlSource('https://example.test/download', 1024);
+  expect(source).toMatchObject({ kind: 'file', name: 'report.pdf' });
+
+  reply('application/pdf', '%PDF-1.7 body', {
+    contentDisposition: 'attachment; filename="...pdf"',
+    finalUrl: 'https://example.test/download',
+  });
+  const fallback = await fetchUrlSource('https://example.test/download', 1024);
+  expect(fallback).toMatchObject({ kind: 'file', name: 'document.pdf' });
+});

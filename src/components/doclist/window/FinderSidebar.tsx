@@ -264,7 +264,7 @@ export function FinderSidebar({
       </div>
       {bottomSlot && (
         <div
-          className="shrink-0 border-t border-line-soft px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:pb-2"
+          className="shrink-0 border-t border-line-soft px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))]"
           onClick={(e) => e.stopPropagation()}
         >
           {bottomSlot}

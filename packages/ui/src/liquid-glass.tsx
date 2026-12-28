@@ -147,6 +147,7 @@ export function LiquidGlassFilters() {
       if (width < 8 || height < 8) return;
       const radius = Math.round(parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0);
       element.style.setProperty('--glass-refract', `url(#${filterFor(defs, width, height, radius)})`);
+      element.setAttribute('data-glass-refract', '');
     };
     // Filters no pane uses any more, after a pane resized or left.
     const prune = () => {
@@ -187,7 +188,10 @@ export function LiquidGlassFilters() {
       cancelAnimationFrame(frame);
       mutations.disconnect();
       resize.disconnect();
-      for (const element of watched) element.style.removeProperty('--glass-refract');
+      for (const element of watched) {
+        element.style.removeProperty('--glass-refract');
+        element.removeAttribute('data-glass-refract');
+      }
       svg.remove();
     };
   }, []);

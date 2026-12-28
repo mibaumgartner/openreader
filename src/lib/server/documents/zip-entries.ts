@@ -28,7 +28,7 @@ export class ZipEntries {
     if (eocd < 0) return null;
     const entryCount = bytes.readUInt16LE(eocd + 10);
     const directoryOffset = bytes.readUInt32LE(eocd + 16);
-    if (directoryOffset === 0xffffffff || directoryOffset >= bytes.length) return null;
+    if (entryCount === 0xffff || directoryOffset === 0xffffffff || directoryOffset >= bytes.length) return null;
 
     const entries = new Map<string, CentralEntry>();
     let cursor = directoryOffset;
@@ -40,9 +40,12 @@ export class ZipEntries {
       const extraLength = bytes.readUInt16LE(cursor + 30);
       const commentLength = bytes.readUInt16LE(cursor + 32);
       const localHeaderOffset = bytes.readUInt32LE(cursor + 42);
+      if (compressedSize === 0xffffffff || localHeaderOffset === 0xffffffff) return null;
+      const entryEnd = cursor + 46 + nameLength + extraLength + commentLength;
+      if (entryEnd > bytes.length) return null;
       const name = bytes.toString('utf8', cursor + 46, cursor + 46 + nameLength);
       entries.set(name, { method, compressedSize, localHeaderOffset });
-      cursor += 46 + nameLength + extraLength + commentLength;
+      cursor = entryEnd;
     }
     return new ZipEntries(bytes, entries);
   }

@@ -126,7 +126,19 @@ function requestOnce(url: URL, options: ExternalFetchOptions, deadline: number):
         chunks.push(chunk);
       });
       const disposition = res.headers['content-disposition'];
-      res.on('end', () => ok({ body: Buffer.concat(chunks), contentType, contentDisposition: disposition ? String(disposition) : null }));
+      res.on('end', () => {
+        if (res.complete === false) {
+          fail(new Error('Connection closed before response completed'));
+          return;
+        }
+        ok({ body: Buffer.concat(chunks), contentType, contentDisposition: disposition ? String(disposition) : null });
+      });
+      res.on('aborted', () => fail(new Error('Connection closed before response completed')));
+      res.on('close', () => {
+        if (!settled && res.complete === false) {
+          fail(new Error('Connection closed before response completed'));
+        }
+      });
       res.on('error', fail);
     });
 
@@ -169,7 +181,11 @@ export async function fetchExternal(urlStr: string, options: ExternalFetchOption
     const result = await requestOnce(url, options, deadline);
 
     if ('redirectLocation' in result) {
-      currentUrl = new URL(result.redirectLocation, url).href;
+      try {
+        currentUrl = new URL(result.redirectLocation, url).href;
+      } catch {
+        throw new Error('Invalid redirect URL');
+      }
       continue;
     }
 

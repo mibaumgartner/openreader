@@ -59,3 +59,16 @@ test('makes text covers under the revision the app looks for, and leaves PDF and
   expect(documentCoverVersion({ type: 'html', lastModified: 1 })).not.toBe('1');
   expect(documentCoverVersion({ type: 'pdf', lastModified: 1 })).toBe('1');
 });
+
+test('deduplicates concurrent preview jobs for identical content with different file timestamps', () => {
+  const first = {
+    documentId: 'b'.repeat(64),
+    namespace: null,
+    documentType: 'markdown' as const,
+    sourceObjectKey: `test/documents_v1/${'b'.repeat(64)}`,
+    sourceLastModifiedMs: 1_700_000_000_001,
+    previewKind: 'card' as const,
+  };
+  const second = { ...first, sourceLastModifiedMs: 1_700_000_000_999 };
+  expect(buildDocumentPreviewOperationKey(first)).toBe(buildDocumentPreviewOperationKey(second));
+});
